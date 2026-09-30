@@ -129,7 +129,7 @@ const CoccolagoonDetailsPage = () => {
             listingTitle={property.title}
             listingId={property.id}
             companyName="Cocco Lagoon"
-            companyEmail="clancy@coccolagoon.com"
+            companyEmail="dana@coccolagoon.com"
             isCompany={true}
             about="Cocco Lagoon is a luxury 5-star condo resort under construction on Pemba Island, offering full property ownership with professional rental management and projected ~18% annual returns."
           />
