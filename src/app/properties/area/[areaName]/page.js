@@ -189,12 +189,14 @@ export default async function AreaPropertiesPageRoute({ params }) {
           </div>
         </section>
         </div>
-        {formattedAreaName === "Pemba" && (
-          <div>
-            <h2 style={{ padding: "1rem", color: "#013a17" }}>Pemba Property Investments</h2>
-            <CoccolagoonFeaturedSection />
-          </div>
-        )}
+{/*
+{formattedAreaName === "Pemba" && (
+  <div>
+    <h2 style={{ padding: "1rem", color: "#013a17" }}>Pemba Property Investments</h2>
+    <CoccolagoonFeaturedSection />
+  </div>
+)}
+*/}
         <PartnerFeaturedSection />
         <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 15px 40px 15px" }}>
           <MatchRequestStepper />
