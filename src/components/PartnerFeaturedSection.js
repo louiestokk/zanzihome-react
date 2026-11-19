@@ -2,7 +2,6 @@
 
 import React, { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { zanzipalmsStaticData } from "../utils/zanzipalmsData";
 
 const PartnerFeaturedSection = () => {
   const router = useRouter();
@@ -13,92 +12,14 @@ const PartnerFeaturedSection = () => {
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
 
-  const mapWordPressProperty = (wpItem) => {
-    const classes = wpItem.class_list || [];
-    
-    const cityClass = classes.find(c => c.startsWith('property_city-'));
-    let city = 'Zanzibar';
-    if (cityClass) {
-      const rawCity = cityClass.replace('property_city-', '').replace('-2', '');
-      city = rawCity.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-    }
-
-    const typeClass = classes.find(c => c.startsWith('property_type-')) || '';
-    const titleText = (wpItem.title?.rendered || '').toLowerCase();
-    
-    let category = 'House';
-    if (typeClass.includes('land-for-sale') || typeClass.includes('beachfront') || typeClass.includes('farmland')) {
-      category = 'Land';
-    } else if (typeClass.includes('hotel') || typeClass.includes('business')) {
-      category = 'Business';
-    } else if (titleText.includes('villa')) {
-      category = 'Villa';
-    } else if (titleText.includes('condo') || typeClass.includes('condominium')) {
-      category = 'Condo';
-    } else if (titleText.includes('apartment') || typeClass.includes('apartment')) {
-      category = 'Apartment';
-    }
-
-    const statusClass = classes.find(c => c.startsWith('property_status-'));
-    const isRent = statusClass ? statusClass.includes('rent') : false;
-
-    const bodyText = wpItem.content?.rendered || '';
-    const staticData = zanzipalmsStaticData[wpItem.id];
-    
-    let price = 'Price on Request';
-    if (staticData && staticData.price) {
-      price = staticData.price;
-    } else {
-      const priceMatch = bodyText.match(/USD\s*([0-9,.]+)/i);
-      if (priceMatch) {
-        price = `$${priceMatch[1]}`;
-      }
-    }
-
-    let rooms = 0;
-    if (staticData && staticData.bedrooms !== null) {
-      rooms = staticData.bedrooms;
-    } else {
-      const bedMatch = bodyText.match(/(\d+)\s*Bedroom/i);
-      if (bedMatch) rooms = parseInt(bedMatch[1], 10);
-    }
-
-    let size = '';
-    if (staticData && staticData.size) {
-      size = staticData.size;
-    } else {
-      const sizeMatch = bodyText.match(/([0-9,.]+)\s*(sqm|m²)/i);
-      if (sizeMatch) size = sizeMatch[1];
-    }
-
-    let imageUrl = 'https://images.pexels.com/photos/14667295/pexels-photo-14667295.jpeg';
-    if (wpItem._embedded?.['wp:featuredmedia']?.[0]) {
-      imageUrl = wpItem._embedded['wp:featuredmedia'][0].source_url;
-    } else if (wpItem.yoast_head_json?.og_image?.[0]) {
-      imageUrl = wpItem.yoast_head_json.og_image[0].url;
-    }
-
-    return {
-      id: wpItem.id,
-      title: wpItem.title?.rendered || '',
-      url: imageUrl,
-      category,
-      Area: city,
-      Rent: isRent ? 'Rent' : 'Sale',
-      price,
-      size,
-      rooms
-    };
-  };
-
   useEffect(() => {
     const fetchProperties = async () => {
       try {
-        const response = await fetch("https://zanzipalms.com/wp-json/wp/v2/property?_embed&per_page=10");
+        const response = await fetch("/api/zanzipalms");
         if (!response.ok) throw new Error("API request failed");
         const data = await response.json();
-        const mapped = data.map(mapWordPressProperty);
-        setProperties(mapped);
+        if (!Array.isArray(data)) throw new Error("Invalid partner listings response");
+        setProperties(data.slice(0, 10));
       } catch (err) {
         console.error("Error fetching partner listings:", err);
         setError(true);

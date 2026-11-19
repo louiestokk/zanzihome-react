@@ -10,7 +10,6 @@ import Karusell from "../components/Karusell";
 import CompanyLeadForm from "../components/CompanyLeadForm";
 import Abovefooter from "../components/Abovefooter";
 import MatchRequestStepper from "../components/MatchRequestStepper";
-import { zanzipalmsStaticData } from "../utils/zanzipalmsData";
 
 const ZanzipalmsDetailsPage = () => {
   const { id } = useParams();
@@ -19,120 +18,14 @@ const ZanzipalmsDetailsPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  const mapWordPressProperty = (wpItem) => {
-    const classes = wpItem.class_list || [];
-    
-    // 1. Extract location/city from class_list
-    const cityClass = classes.find(c => c.startsWith('property_city-'));
-    let city = 'Zanzibar';
-    if (cityClass) {
-      const rawCity = cityClass.replace('property_city-', '').replace('-2', '');
-      city = rawCity.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-    }
-
-    // 2. Map property type
-    const typeClass = classes.find(c => c.startsWith('property_type-')) || '';
-    const titleText = (wpItem.title?.rendered || '').toLowerCase();
-    
-    let category = 'House';
-    if (typeClass.includes('land-for-sale') || typeClass.includes('beachfront') || typeClass.includes('farmland')) {
-      category = 'Land';
-    } else if (typeClass.includes('hotel') || typeClass.includes('business')) {
-      category = 'Business';
-    } else if (titleText.includes('villa')) {
-      category = 'Villa';
-    } else if (titleText.includes('condo') || typeClass.includes('condominium')) {
-      category = 'Condo';
-    } else if (titleText.includes('apartment') || typeClass.includes('apartment')) {
-      category = 'Apartment';
-    }
-
-    // 3. Map offer type
-    const statusClass = classes.find(c => c.startsWith('property_status-'));
-    const isRent = statusClass ? statusClass.includes('rent') : false;
-
-    // 4. Parse details (price, size, rooms) from HTML body
-    const bodyText = wpItem.content?.rendered || '';
-    
-    // Look up static data first
-    const staticData = zanzipalmsStaticData[wpItem.id];
-    
-    let price = 'Price on Request';
-    if (staticData && staticData.price) {
-      price = staticData.price;
-    } else {
-      const priceMatch = bodyText.match(/USD\s*([0-9,.]+)/i);
-      if (priceMatch) {
-        price = `$${priceMatch[1]}`;
-      }
-    }
-
-    let rooms = 0;
-    if (staticData && staticData.bedrooms !== null) {
-      rooms = staticData.bedrooms;
-    } else {
-      const bedMatch = bodyText.match(/(\d+)\s*Bedroom/i);
-      if (bedMatch) rooms = parseInt(bedMatch[1], 10);
-    }
-
-    let size = '';
-    if (staticData && staticData.size) {
-      size = staticData.size;
-    } else {
-      const sizeMatch = bodyText.match(/([0-9,.]+)\s*(sqm|m²)/i);
-      if (sizeMatch) size = sizeMatch[1];
-    }
-
-    let bathrooms = 0;
-    if (staticData && staticData.bathrooms !== null) {
-      bathrooms = staticData.bathrooms;
-    }
-
-    // 5. Featured Image
-    let imageUrl = 'https://images.pexels.com/photos/14667295/pexels-photo-14667295.jpeg';
-    if (wpItem._embedded?.['wp:featuredmedia']?.[0]) {
-      imageUrl = wpItem._embedded['wp:featuredmedia'][0].source_url;
-    } else if (wpItem.yoast_head_json?.og_image?.[0]) {
-      imageUrl = wpItem.yoast_head_json.og_image[0].url;
-    }
-
-    // Gallery array
-    let imagesArray = [imageUrl];
-    if (wpItem._embedded?.['wp:attachment']?.[0]) {
-      const attachments = wpItem._embedded['wp:attachment'][0] || [];
-      const galleryUrls = attachments
-        .filter(item => item.mime_type?.startsWith('image/'))
-        .map(item => item.source_url);
-      if (galleryUrls.length > 0) {
-        imagesArray = galleryUrls;
-      }
-    }
-
-    return {
-      id: wpItem.id,
-      title: wpItem.title?.rendered || '',
-      url: imageUrl,
-      imagesArray,
-      category,
-      Area: city,
-      Rent: isRent ? 'Rent' : 'Sale',
-      price,
-      size,
-      rooms,
-      bathrooms,
-      description: bodyText
-    };
-  };
-
   useEffect(() => {
     window.scrollTo(0, 0);
     const fetchPropertyDetails = async () => {
       try {
-        const response = await fetch(`https://zanzipalms.com/wp-json/wp/v2/property/${id}?_embed`);
+        const response = await fetch(`/api/zanzipalms/${id}`);
         if (!response.ok) throw new Error("API request failed");
         const data = await response.json();
-        const mapped = mapWordPressProperty(data);
-        setProperty(mapped);
+        setProperty(data);
       } catch (err) {
         console.error("Error fetching property detail:", err);
         setError(true);
@@ -227,10 +120,7 @@ const ZanzipalmsDetailsPage = () => {
               </svg>
               <span>Description</span>
             </h3>
-            <div 
-              className="wp-content-description"
-              dangerouslySetInnerHTML={{ __html: property.description }} 
-            />
+            <div className="wp-content-description">{property.description}</div>
           </div>
 
         </div>

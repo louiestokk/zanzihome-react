@@ -1,6 +1,5 @@
 import React from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import AreaPropertiesPage from "../../../../views/AreaPropertiesPage";
 import CoccolagoonFeaturedSection from "../../../../components/CoccolagoonFeaturedSection";
 import MatchRequestStepper from "../../../../components/MatchRequestStepper";
@@ -50,9 +49,6 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function AreaPropertiesPageRoute({ params }) {
-  const validArea = areas.some((value) => value.toLowerCase().replace(/\s+/g, "-") === params.areaName.toLowerCase());
-  if (!validArea) notFound();
-
   const properties = await getProperties();
   const formattedAreaName = formatAreaName(params.areaName);
   const canonical = `https://www.zanzihome.com/properties/area/${params.areaName}`;

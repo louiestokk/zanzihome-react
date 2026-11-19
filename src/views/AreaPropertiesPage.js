@@ -240,6 +240,9 @@ const AreaPropertiesPage = ({ areaName, initialProperties }) => {
                 <button className="empty-state-btn" onClick={resetFilters}>
                   Clear Filters
                 </button>
+                <Link href="/properties-zanzibar" className="area-seo-all-link" style={{ marginTop: "12px" }}>
+                  Browse all Zanzibar properties
+                </Link>
               </div>
             )}
           </>

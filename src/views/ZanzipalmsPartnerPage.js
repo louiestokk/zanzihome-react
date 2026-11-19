@@ -8,7 +8,6 @@ import { BiMap } from "react-icons/bi";
 import Abovefooter from "../components/Abovefooter";
 import AdBanner from "../components/AdBanner";
 import MatchRequestStepper from "../components/MatchRequestStepper";
-import { zanzipalmsStaticData } from "../utils/zanzipalmsData";
 
 const ZanzipalmsPartnerPage = () => {
   const router = useRouter();
@@ -23,96 +22,18 @@ const ZanzipalmsPartnerPage = () => {
   const [selectedArea, setSelectedArea] = useState("Whole Zanzibar");
   const [dynamicAreas, setDynamicAreas] = useState([]);
 
-  const mapWordPressProperty = (wpItem) => {
-    const classes = wpItem.class_list || [];
-    
-    // 1. Extract location/city from class_list
-    const cityClass = classes.find(c => c.startsWith('property_city-'));
-    let city = 'Zanzibar';
-    if (cityClass) {
-      const rawCity = cityClass.replace('property_city-', '').replace('-2', '');
-      city = rawCity.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-    }
-
-    // 2. Map property type
-    const typeClass = classes.find(c => c.startsWith('property_type-'));
-    let category = 'House';
-    if (typeClass) {
-      if (typeClass.includes('condominium') || typeClass.includes('apartment')) category = 'Apartment';
-      else if (typeClass.includes('land') || typeClass.includes('beachfront') || typeClass.includes('farmland')) category = 'Land';
-      else if (typeClass.includes('hotel') || typeClass.includes('business')) category = 'Business';
-    }
-
-    // 3. Map offer type
-    const statusClass = classes.find(c => c.startsWith('property_status-'));
-    const isRent = statusClass ? statusClass.includes('rent') : false;
-
-    // 4. Parse details (price, size, rooms) from HTML body
-    const bodyText = wpItem.content?.rendered || '';
-    
-    // Look up static data first
-    const staticData = zanzipalmsStaticData[wpItem.id];
-    
-    let price = 'Price on Request';
-    if (staticData && staticData.price) {
-      price = staticData.price;
-    } else {
-      const priceMatch = bodyText.match(/USD\s*([0-9,.]+)/i);
-      if (priceMatch) {
-        price = `$${priceMatch[1]}`;
-      }
-    }
-
-    let rooms = 0;
-    if (staticData && staticData.bedrooms !== null) {
-      rooms = staticData.bedrooms;
-    } else {
-      const bedMatch = bodyText.match(/(\d+)\s*Bedroom/i);
-      if (bedMatch) rooms = parseInt(bedMatch[1], 10);
-    }
-
-    let size = '';
-    if (staticData && staticData.size) {
-      size = staticData.size;
-    } else {
-      const sizeMatch = bodyText.match(/([0-9,.]+)\s*(sqm|m²)/i);
-      if (sizeMatch) size = sizeMatch[1];
-    }
-
-    // 5. Featured Image
-    let imageUrl = 'https://images.pexels.com/photos/14667295/pexels-photo-14667295.jpeg';
-    if (wpItem._embedded?.['wp:featuredmedia']?.[0]) {
-      imageUrl = wpItem._embedded['wp:featuredmedia'][0].source_url;
-    } else if (wpItem.yoast_head_json?.og_image?.[0]) {
-      imageUrl = wpItem.yoast_head_json.og_image[0].url;
-    }
-
-    return {
-      id: wpItem.id,
-      title: wpItem.title?.rendered || '',
-      url: imageUrl,
-      category,
-      Area: city,
-      Rent: isRent ? 'Rent' : 'Sale',
-      price,
-      size,
-      rooms,
-      description: bodyText
-    };
-  };
-
   useEffect(() => {
     const fetchProperties = async () => {
       try {
-        const response = await fetch("https://zanzipalms.com/wp-json/wp/v2/property?_embed&per_page=100");
+        const response = await fetch("/api/zanzipalms");
         if (!response.ok) throw new Error("API request failed");
         const data = await response.json();
-        const mapped = data.map(mapWordPressProperty);
-        setProperties(mapped);
-        setFilteredProperties(mapped);
+        if (!Array.isArray(data)) throw new Error("Invalid partner listings response");
+        setProperties(data);
+        setFilteredProperties(data);
 
         // Generate dynamic area options
-        const areas = Array.from(new Set(mapped.map(p => p.Area))).filter(Boolean).sort();
+        const areas = Array.from(new Set(data.map(p => p.Area))).filter(Boolean).sort();
         setDynamicAreas(areas);
       } catch (err) {
         console.error("Error fetching Zanzipalms partner listings:", err);
