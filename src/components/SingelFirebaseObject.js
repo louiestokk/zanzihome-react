@@ -181,6 +181,8 @@ const [openIndex, setOpenIndex] = useState(null);
           isCompany,
         } = object;
 
+        const price = Price ?? object.price;
+        const formattedPrice = price == null || price === "" ? null : price.toLocaleString();
         const hasCoords = lat && lng && !isNaN(Number(lat)) && !isNaN(Number(lng)) && Number(lat) !== 0 && Number(lng) !== 0;
 
         return (
@@ -388,7 +390,9 @@ const [openIndex, setOpenIndex] = useState(null);
                 {/* Facts card */}
                 <div className="facts-card">
                   <div className="facts-card-price">
-                    {Rent === "Rent" ? `$${Price.toLocaleString()}/night` : `$${Price.toLocaleString()}`}
+                    {formattedPrice === null
+                      ? "Contact"
+                      : `$${formattedPrice}${Rent === "Rent" ? "/night" : ""}`}
                   </div>
                   
                   {hasCoords && (
