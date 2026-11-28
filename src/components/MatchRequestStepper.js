@@ -1,14 +1,15 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import emailjs from "@emailjs/browser";
+import React, { useState, useRef, useEffect, useId } from "react";
 
 const MatchRequestStepper = () => {
+  const idPrefix = useId();
   const [step, setStep] = useState(1);
   const [offer, setOffer] = useState(""); // "Buy" or "Rent"
   const [area, setArea] = useState("");
   const [budget, setBudget] = useState("");
   const [timeframe, setTimeframe] = useState(""); // "Immediately", "1-3 months", "3+ months"
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   
@@ -22,9 +23,8 @@ const MatchRequestStepper = () => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const autocompleteRef = useRef(null);
 
-  const emailJsFormRef = useRef();
-
   const zanzibarAreas = [
+    "Flexible / Any area",
     "Stone Town", "Paje", "Nungwi", "Jambiani", "Kendwa", "Bwejuu", 
     "Kiwengwa", "Matemwe", "Uroa", "Fumba", "Bububu", "Chwaka", 
     "Kizimkazi", "Michamvi", "Makunduchi", "Mbweni", "Chukwani", 
@@ -80,8 +80,8 @@ const MatchRequestStepper = () => {
       setErrorMsg("Please select or search for an area.");
       return;
     }
-    if (step === 3 && (!budget || !timeframe)) {
-      setErrorMsg("Please enter your budget and timeline.");
+    if (step === 3 && !timeframe) {
+      setErrorMsg("Please select when you plan to move.");
       return;
     }
     setErrorMsg("");
@@ -95,8 +95,8 @@ const MatchRequestStepper = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email || !whatsapp) {
-      setErrorMsg("Please fill in both email and WhatsApp number.");
+    if (!name.trim() || !email.trim()) {
+      setErrorMsg("Please enter your name and email address.");
       return;
     }
 
@@ -104,39 +104,35 @@ const MatchRequestStepper = () => {
     setErrorMsg("");
 
     try {
-      const formEl = emailJsFormRef.current;
-      if (formEl) {
-        formEl.elements["from_name"].value = "ZanziHome Match Client";
-        formEl.elements["from_email"].value = email;
-        formEl.elements["reply_to"].value = email;
-        formEl.elements["subject"].value = `🏡 ZanziHome Match Request - ${offer} in ${area}`;
-        formEl.elements["wichservice"].value = `New Request: ${offer} in ${area}, budget: $${budget}`;
-        formEl.elements["message"].value = `
-=== NEW PROPERTY MATCH REQUEST ===
-Service Type: ${offer} (Buy/Rent)
-Target Area: ${area}
-Max Budget: $${budget} USD
-Timeframe: ${timeframe}
-Client Email: ${email}
-Client WhatsApp: ${whatsapp}
-        `;
-      }
+      const response = await fetch("/api/match-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userName: name.trim(),
+          userEmail: email.trim(),
+          userPhone: whatsapp.trim(),
+          offer,
+          area,
+          budget: budget || "No budget specified",
+          timeframe,
+          sourcePath: window.location.pathname,
+        }),
+      });
+      const result = await response.json();
 
-      // Send confirmation to user (admin is CC'ed automatically via EmailJS settings)
-      if (formEl) {
-        formEl.elements["to_email"].value = email;
+      if (!response.ok) {
+        if (result?.saved) {
+          setSubmitted(true);
+          setErrorMsg(result.error || "Your request was saved, but we could not notify our team by email.");
+          return;
+        }
+        throw new Error(result?.error || "Something went wrong. Please try again.");
       }
-      await emailjs.sendForm(
-        "service_thbibzh",
-        "template_xn7q61k",
-        formEl,
-        process.env.NEXT_PUBLIC_REACT_APP_EMAILJS || process.env.REACT_APP_EMAILJS || "yP8LTloRH-vMrxS8b"
-      );
-
+      if (result?.warning) setErrorMsg(result.warning);
       setSubmitted(true);
     } catch (err) {
-      console.error(err);
-      setErrorMsg("Something went wrong. Please try again.");
+      console.error("Property match request failed:", err);
+      setErrorMsg(err.message || "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -148,9 +144,9 @@ Client WhatsApp: ${whatsapp}
 
       {/* Left Column - Desktop Service Info */}
       <div className="info-column">
-        <h3 className="info-title">Let Us Find Your Perfect Home in Zanzibar 🏝️</h3>
+        <h3 className="info-title">Tell Us What You Are Looking For</h3>
         <p className="info-subtitle">
-          Save time, avoid stress and negotiate better prices. Tell us your search preferences, and we will source verified matches matching your requirements.
+          Share your budget and preferred area. Our team will review your request and help you find suitable properties.
         </p>
 
         <div className="benefits-list">
@@ -161,8 +157,8 @@ Client WhatsApp: ${whatsapp}
               </svg>
             </div>
             <div className="benefit-content">
-              <h4 style={{color:'white'}}>Save Time & Travel Costs</h4>
-              <p style={{opacity: '1', color: 'white'}}>Skip browsing hundreds of outdated listings. We only send verified options.</p>
+              <h4 style={{color:'white'}}>One short request</h4>
+              <p style={{opacity: '1', color: 'white'}}>Tell us the main details once, instead of contacting multiple listings.</p>
             </div>
           </div>
 
@@ -173,8 +169,8 @@ Client WhatsApp: ${whatsapp}
               </svg>
             </div>
             <div className="benefit-content">
-              <h4 style={{color:'white'}}>Access Off-Market Listings</h4>
-              <p style={{opacity: '1', color: 'white'}}>Get priority access to properties that aren't advertised anywhere else online.</p>
+              <h4 style={{color:'white'}}>No fee to ask</h4>
+              <p style={{opacity: '1', color: 'white'}}>Submitting a property-match request is free and does not commit you to a purchase.</p>
             </div>
           </div>
 
@@ -185,8 +181,8 @@ Client WhatsApp: ${whatsapp}
               </svg>
             </div>
             <div className="benefit-content">
-              <h4  style={{color:'white'}}>100% Free Service for Clients</h4>
-              <p style={{opacity: '1', color: 'white'}}>We work directly with owners and agencies to help you secure properties at no extra cost.</p>
+              <h4  style={{color:'white'}}>A real team reviews it</h4>
+              <p style={{opacity: '1', color: 'white'}}>We will use your preferences to respond to your property request.</p>
             </div>
           </div>
         </div>
@@ -197,8 +193,8 @@ Client WhatsApp: ${whatsapp}
         {!submitted ? (
           <>
             <div className="stepper-header">
-              <h2>Find Your Match 🚀</h2>
-              <p>Fill out the preferences to start the matching process.</p>
+                <h2>Get Your Free Property Matches</h2>
+                <p>Tell us what you need. It takes about a minute and there is no obligation.</p>
             </div>
 
             <div className="progress-indicator">
@@ -241,11 +237,11 @@ Client WhatsApp: ${whatsapp}
 
               {step === 2 && (
                 <div className="input-group" ref={autocompleteRef}>
-                  <label htmlFor="area-search-input">Preferred Area in Zanzibar:</label>
+                  <label htmlFor={`${idPrefix}-area-search-input`}>Preferred Area in Zanzibar:</label>
                   <div className="autocomplete-container">
                     <input
                       type="text"
-                      id="area-search-input"
+                      id={`${idPrefix}-area-search-input`}
                       className="stepper-input"
                       placeholder="Type area e.g. Paje, Nungwi, Stone Town..."
                       value={areaInput}
@@ -287,10 +283,10 @@ Client WhatsApp: ${whatsapp}
               {step === 3 && (
                 <>
                   <div className="input-group">
-                    <label htmlFor="budget-input">Max Budget (USD $):</label>
+                    <label htmlFor={`${idPrefix}-budget-input`}>Max Budget (USD $, optional):</label>
                     <input
                       type="number"
-                      id="budget-input"
+                      id={`${idPrefix}-budget-input`}
                       className="stepper-input"
                       placeholder="Enter maximum budget in USD"
                       value={budget}
@@ -301,7 +297,7 @@ Client WhatsApp: ${whatsapp}
                   <div className="input-group">
                     <label>When do you plan to move?</label>
                     <div className="pill-selection">
-                      {["Immediately", "1-3 Months", "3+ Months"].map((time) => (
+                      {["Immediately", "1-3 Months", "3+ Months", "Just exploring"].map((time) => (
                         <button
                           key={time}
                           type="button"
@@ -322,24 +318,41 @@ Client WhatsApp: ${whatsapp}
               {step === 4 && (
                 <>
                   <div className="input-group">
-                    <label htmlFor="email-input">Your Email Address:</label>
+                    <label htmlFor={`${idPrefix}-name-input`}>Your Name:</label>
+                    <input
+                      type="text"
+                      id={`${idPrefix}-name-input`}
+                      className="stepper-input"
+                      placeholder="Your name"
+                      autoComplete="name"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="input-group">
+                    <label htmlFor={`${idPrefix}-email-input`}>Your Email Address:</label>
                     <input
                       type="email"
-                      id="email-input"
+                      id={`${idPrefix}-email-input`}
                       className="stepper-input"
                       placeholder="example@mail.com"
+                      autoComplete="email"
+                      required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
                   </div>
 
                   <div className="input-group">
-                    <label htmlFor="whatsapp-input">WhatsApp Number:</label>
+                    <label htmlFor={`${idPrefix}-whatsapp-input`}>WhatsApp Number (optional):</label>
                     <input
-                      type="text"
-                      id="whatsapp-input"
+                      type="tel"
+                      id={`${idPrefix}-whatsapp-input`}
                       className="stepper-input"
                       placeholder="e.g. +255 773 749 776"
+                      autoComplete="tel"
                       value={whatsapp}
                       onChange={(e) => setWhatsapp(e.target.value)}
                     />
@@ -368,7 +381,7 @@ Client WhatsApp: ${whatsapp}
                   className="btn-stepper primary"
                   onClick={handleSubmit}
                 >
-                  {loading ? "Submitting..." : "Submit Request 🚀"}
+                  {loading ? "Sending request..." : "Get My Free Matches"}
                 </button>
               )}
             </div>
@@ -376,25 +389,14 @@ Client WhatsApp: ${whatsapp}
         ) : (
           <div className="success-step">
             <div style={{ fontSize: "40px", marginBottom: "8px" }}>📬</div>
-            <h3>Request Received!</h3>
+            <h3>Thank you, {name}!</h3>
             <p>
-              We have received your match request and will get back to you with the best available options within 12 hours.
+              Your property request has been received. Our team will review your preferences and get back to you.
             </p>
+            {errorMsg && <p className="stepper-submission-warning">{errorMsg}</p>}
           </div>
         )}
       </div>
-
-      {/* Hidden EmailJS form for submission */}
-      <form ref={emailJsFormRef} style={{ display: "none" }}>
-        <input type="text" name="to_name" defaultValue="Admin" />
-        <input type="email" name="to_email" />
-        <input type="text" name="from_name" />
-        <input type="email" name="from_email" />
-        <input type="email" name="reply_to" />
-        <input type="text" name="subject" />
-        <input type="text" name="wichservice" />
-        <textarea name="message" />
-      </form>
     </div>
   );
 };

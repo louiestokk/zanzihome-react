@@ -3,6 +3,7 @@ import StyledComponentsRegistry from "../utils/registry";
 import { Providers } from "./providers";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import PropertyMatchWidget from "../components/PropertyMatchWidget";
 import "../index.css";
 import "leaflet/dist/leaflet.css";
 
@@ -304,6 +305,7 @@ export default function RootLayout({ children }) {
           <Providers>
             <Navbar />
             {children}
+            <PropertyMatchWidget />
             <Footer />
           </Providers>
         </StyledComponentsRegistry>

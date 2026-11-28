@@ -59,6 +59,7 @@ const AdminDashBoard = () => {
   const [leadsData, setLeadsData] = useState([]);
   const [leadsLoading, setLeadsLoading] = useState(false);
   const [selectedLeadsCompany, setSelectedLeadsCompany] = useState(null);
+  const [leadsCategory, setLeadsCategory] = useState("listing");
 
   // Search & Filtering State
   const [searchQuery, setSearchQuery] = useState("");
@@ -374,9 +375,12 @@ const AdminDashBoard = () => {
     (a, b) => b.listings.length - a.listings.length
   );
 
-  // Group Leads by Company Email
+  const matchLeads = leadsData.filter((lead) => lead.leadType === "property_match");
+  const listingLeads = leadsData.filter((lead) => lead.leadType !== "property_match");
+
+  // Group listing inquiries by company email
   const leadsCompanyMap = {};
-  leadsData.forEach((lead) => {
+  listingLeads.forEach((lead) => {
     const key = lead.companyEmailKey || (lead.companyEmail || "unspecified@zanzihome.com").trim().toLowerCase();
     if (!leadsCompanyMap[key]) {
       leadsCompanyMap[key] = {
@@ -536,12 +540,47 @@ const AdminDashBoard = () => {
               {activeTab === "dashboard" && "Overview & Analytics"}
               {activeTab === "listings" && "Property & Ads Catalog"}
               {activeTab === "customers" && "Advertisers Registry"}
-              {activeTab === "leads" && (selectedCompanyLeads ? `Leads - ${selectedCompanyLeads.companyName}` : "Leads by Company")}
+              {activeTab === "leads" && (
+                selectedCompanyLeads
+                  ? `Leads - ${selectedCompanyLeads.companyName}`
+                  : leadsCategory === "matches"
+                    ? "Property Match Leads"
+                    : "Listing Leads by Company"
+              )}
             </h2>
             <button className="logout-btn" onClick={handleLogout}>
               <FiLogOut /> Logout
             </button>
           </header>
+
+          {activeTab === "leads" && !selectedCompanyLeads && (
+            <div className="leads-category-tabs" role="tablist" aria-label="Lead categories">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={leadsCategory === "listing"}
+                className={leadsCategory === "listing" ? "active" : ""}
+                onClick={() => {
+                  setLeadsCategory("listing");
+                  setSelectedLeadsCompany(null);
+                }}
+              >
+                Listing Leads <span>{listingLeads.length}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={leadsCategory === "matches"}
+                className={leadsCategory === "matches" ? "active" : ""}
+                onClick={() => {
+                  setLeadsCategory("matches");
+                  setSelectedLeadsCompany(null);
+                }}
+              >
+                Match Leads <span>{matchLeads.length}</span>
+              </button>
+            </div>
+          )}
 
           {errorMessage && (
             <div
@@ -910,7 +949,7 @@ const AdminDashBoard = () => {
           )}
 
           {/* TAB 4: LEADS VIEW */}
-          {!loading && activeTab === "leads" && !selectedCompanyLeads && (
+          {!loading && activeTab === "leads" && leadsCategory === "listing" && !selectedCompanyLeads && (
             <>
               {leadsLoading && (
                 <div style={{ display: "flex", justifyContent: "center", margin: "3rem 0" }}>
@@ -949,6 +988,70 @@ const AdminDashBoard = () => {
                           </div>
                         )}
                       </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+
+          {!loading && activeTab === "leads" && leadsCategory === "matches" && !selectedCompanyLeads && (
+            <>
+              {leadsLoading && (
+                <div style={{ display: "flex", justifyContent: "center", margin: "3rem 0" }}>
+                  <span>Loading match leads...</span>
+                </div>
+              )}
+
+              {!leadsLoading && matchLeads.length === 0 && (
+                <div className="leads-empty-state">
+                  No property match requests have been submitted yet.
+                </div>
+              )}
+
+              {!leadsLoading && matchLeads.length > 0 && (
+                <div className="leads-list">
+                  {matchLeads.map((lead) => {
+                    const budgetAmount = Number(lead.budget);
+                    const budgetLabel = Number.isFinite(budgetAmount) && budgetAmount > 0
+                      ? `$${budgetAmount.toLocaleString("en-US")} USD`
+                      : "Not specified";
+
+                    return (
+                      <article className="lead-item-card match-lead-card" key={lead.id}>
+                        <div className="lead-item-header">
+                          <div>
+                            <p className="lead-item-title">Property match request</p>
+                            <span className="match-lead-badge">Match lead · {lead.offer || "Property search"}</span>
+                          </div>
+                          <div className="lead-item-date">
+                            <FiCalendar /> {formatLeadDate(lead.createdAt)}
+                          </div>
+                        </div>
+
+                        <div className="lead-item-body">
+                          <span><strong>Name:</strong>&nbsp;{lead.userName || "Not provided"}</span>
+                          <span><FiMail /> <a href={`mailto:${lead.userEmail}`}>{lead.userEmail}</a></span>
+                          <span>
+                            <FiPhone />
+                            {lead.userPhone
+                              ? <a href={`tel:${lead.userPhone}`}>{lead.userPhone}</a>
+                              : "Not provided"}
+                          </span>
+                          <span><strong>Area:</strong>&nbsp;{lead.area || "Not specified"}</span>
+                          <span><strong>Budget:</strong>&nbsp;{budgetLabel}</span>
+                          <span><strong>Timeline:</strong>&nbsp;{lead.timeframe || "Not specified"}</span>
+                        </div>
+
+                        {lead.userMessage && (
+                          <div className="lead-item-message">
+                            <strong>Request details</strong>
+                            <br />
+                            {lead.userMessage}
+                          </div>
+                        )}
+                        <div className="match-lead-id">Lead ID: {lead.id}</div>
+                      </article>
                     );
                   })}
                 </div>
