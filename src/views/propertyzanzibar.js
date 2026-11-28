@@ -167,8 +167,7 @@ const propertyzanzibar = ({ initialProperties }) => {
         ]}
       />
 </div>
-<div style={{ height: "50px" }}></div>
-<PartnerFeaturedSection />
+{/* <PartnerFeaturedSection /> */}
 <LatestApartments initialProperties={initialProperties} />
 <LatestHouses initialProperties={initialProperties} />
 <LatestBusiness initialProperties={initialProperties} />
