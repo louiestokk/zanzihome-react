@@ -9,6 +9,7 @@ const CompanyLeadForm = ({ listingTitle, listingId, companyName, companyEmail, i
   });
   const [sending, setSending] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [sentToAdmin, setSentToAdmin] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
   const showCompanyTrust = isCompany === true || (about && about.trim().length > 0);
@@ -54,6 +55,7 @@ const CompanyLeadForm = ({ listingTitle, listingId, companyName, companyEmail, i
 
       console.log("Lead email sent successfully");
 
+      setSentToAdmin(result.sentToAdmin === true);
       setSuccess(true);
       setFormData({
         userName: "",
@@ -272,7 +274,9 @@ const CompanyLeadForm = ({ listingTitle, listingId, companyName, companyEmail, i
       {success ? (
         <div className="lead-success-msg">
           🎉 Inquiry sent successfully!<br />
-          We and the partner agency will get back to you shortly.
+          {sentToAdmin
+            ? "Our admin team will follow up with you shortly."
+            : "We and the partner agency will get back to you shortly."}
         </div>
       ) : (
         <>
