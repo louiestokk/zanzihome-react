@@ -169,7 +169,7 @@ const SeoCheapPages = ({ area, properties, type }) => {
           </p>
         </div>
 
-        {/* Zanzipalms slider integration for high exposure */}
+        {/* Partner listing slider integration for high exposure */}
         <PartnerFeaturedSection />
 
         {/* Stepper Conversion Element */}

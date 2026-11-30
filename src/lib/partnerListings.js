@@ -1,4 +1,5 @@
-const ZANZIPALMS_BASE_URL = "https://zanzipalms.com";
+const PARTNER_LISTINGS_BASE_URL = "https://zanzipalms.com";
+const PARTNER_SOURCE_NAME = new URL(PARTNER_LISTINGS_BASE_URL).hostname.split(".")[0];
 const FALLBACK_IMAGE = "https://images.pexels.com/photos/14667295/pexels-photo-14667295.jpeg";
 
 function decodeXml(value) {
@@ -26,7 +27,7 @@ function getListingData(html) {
 
       if (listing) return listing;
     } catch (error) {
-      console.error("Could not parse Zanzipalms structured listing data:", error);
+      console.error("Could not parse partner listing data:", error);
     }
   }
 
@@ -51,6 +52,31 @@ function getTextContent(html) {
 function getDescription(html, fallback) {
   const section = html.match(/<section\b[^>]*aria-labelledby=["']desc-h["'][^>]*>([\s\S]*?)<\/section>/i)?.[1];
   return section ? getTextContent(section) : fallback || "";
+}
+
+function sanitizeDescription(description) {
+  const sourceNamePattern = new RegExp(
+    `\\b${PARTNER_SOURCE_NAME}(?:\\s+real\\s+estate\\s+company)?\\b`,
+    "gi"
+  );
+  const contactSentencePattern =
+    /\b(?:contact|call|phone|telephone|email|e-mail|whatsapp|reach|text|agent|broker|listed by|seller|owner)\b/i;
+
+  return String(description || "")
+    .split(/(?<=[.!?])\s+|\n+/)
+    .filter((sentence) => !contactSentencePattern.test(sentence))
+    .map((sentence) =>
+      sentence
+        .replace(/(?:https?:\/\/|www\.)[^\s<>"']+/gi, " ")
+        .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, " ")
+        .replace(sourceNamePattern, " ")
+        .replace(/(?:\+?\d[\d\s().-]{7,}\d)/g, " ")
+        .replace(/\s+([,.;!?])/g, "$1")
+        .replace(/\s+/g, " ")
+        .trim()
+    )
+    .filter(Boolean)
+    .join(" ");
 }
 
 function formatPrice(offer, pageText, isRent) {
@@ -86,7 +112,7 @@ function getCategory(propertyType, title) {
 function mapListing(listing, sitemapImages, html, slug) {
   const about = Array.isArray(listing.about) ? listing.about[0] : listing.about || {};
   const offer = Array.isArray(listing.offers) ? listing.offers[0] : listing.offers || {};
-  const propertyUrl = listing.url || `${ZANZIPALMS_BASE_URL}/properties/${slug}/`;
+  const propertyUrl = listing.url || `${PARTNER_LISTINGS_BASE_URL}/properties/${slug}/`;
   const pageText = getTextContent(html);
   const location = about.address?.addressLocality || "Zanzibar";
   const isRent = /lease|rent/i.test(offer.businessFunction || "") || /\bfor rent\b/i.test(pageText);
@@ -108,7 +134,7 @@ function mapListing(listing, sitemapImages, html, slug) {
     size: sizeMatch?.[1] || "",
     rooms: bedrooms,
     bathrooms,
-    description: getDescription(html, listing.description),
+    description: sanitizeDescription(getDescription(html, listing.description)),
     externalUrl: propertyUrl,
   };
 }
@@ -116,7 +142,7 @@ function mapListing(listing, sitemapImages, html, slug) {
 async function fetchPropertyPage(url, images, slug) {
   const response = await fetch(url, { next: { revalidate: 900 } });
   if (!response.ok) {
-    throw new Error(`Zanzipalms returned HTTP ${response.status} for ${url}`);
+    throw new Error(`Partner listing source returned HTTP ${response.status} for ${url}`);
   }
 
   const html = await response.text();
@@ -130,8 +156,8 @@ function readSitemapEntries(sitemap) {
       const loc = match[1].match(/<loc>([\s\S]*?)<\/loc>/i)?.[1];
       if (!loc) return null;
 
-      const url = new URL(decodeXml(loc.trim()), ZANZIPALMS_BASE_URL);
-      if (url.origin !== ZANZIPALMS_BASE_URL || !url.pathname.startsWith("/properties/")) {
+      const url = new URL(decodeXml(loc.trim()), PARTNER_LISTINGS_BASE_URL);
+      if (url.origin !== PARTNER_LISTINGS_BASE_URL || !url.pathname.startsWith("/properties/")) {
         return null;
       }
 
@@ -162,53 +188,53 @@ async function mapWithConcurrency(items, concurrency, callback) {
   return results;
 }
 
-export async function getZanzipalmsProperties() {
-  const response = await fetch(`${ZANZIPALMS_BASE_URL}/sitemap-properties.xml`, {
+export async function getPartnerListings() {
+  const response = await fetch(`${PARTNER_LISTINGS_BASE_URL}/sitemap-properties.xml`, {
     next: { revalidate: 900 },
   });
   if (!response.ok) {
-    throw new Error(`Could not load Zanzipalms property sitemap: HTTP ${response.status}`);
+    throw new Error(`Could not load partner property sitemap: HTTP ${response.status}`);
   }
 
   const entries = readSitemapEntries(await response.text());
   if (entries.length === 0) {
-    throw new Error("The Zanzipalms property sitemap did not contain any property URLs.");
+    throw new Error("The partner property sitemap did not contain any property URLs.");
   }
 
   const properties = await mapWithConcurrency(entries, 6, async (entry) => {
     try {
       return await fetchPropertyPage(entry.url, entry.images, entry.slug);
     } catch (error) {
-      console.error(`Could not load Zanzipalms property "${entry.slug}":`, error);
+      console.error(`Could not load partner property "${entry.slug}":`, error);
       return null;
     }
   });
   const availableProperties = properties.filter(Boolean);
 
   if (availableProperties.length === 0) {
-    throw new Error("Could not load any properties from the Zanzipalms property sitemap.");
+    throw new Error("Could not load any properties from the partner property sitemap.");
   }
 
   return availableProperties;
 }
 
-export async function getZanzipalmsProperty(slug) {
+export async function getPartnerListing(slug) {
   if (!/^[a-z0-9-]+$/i.test(slug)) return null;
 
-  const sitemapResponse = await fetch(`${ZANZIPALMS_BASE_URL}/sitemap-properties.xml`, {
+  const sitemapResponse = await fetch(`${PARTNER_LISTINGS_BASE_URL}/sitemap-properties.xml`, {
     next: { revalidate: 900 },
   });
   if (!sitemapResponse.ok) {
-    throw new Error(`Could not load Zanzipalms property sitemap: HTTP ${sitemapResponse.status}`);
+    throw new Error(`Could not load partner property sitemap: HTTP ${sitemapResponse.status}`);
   }
 
   const sitemapEntry = readSitemapEntries(await sitemapResponse.text())
     .find((entry) => entry.slug === slug);
-  const url = sitemapEntry?.url || `${ZANZIPALMS_BASE_URL}/properties/${slug}/`;
+  const url = sitemapEntry?.url || `${PARTNER_LISTINGS_BASE_URL}/properties/${slug}/`;
   const response = await fetch(url, { next: { revalidate: 900 } });
   if (response.status === 404) return null;
   if (!response.ok) {
-    throw new Error(`Zanzipalms returned HTTP ${response.status} for ${url}`);
+    throw new Error(`Partner listing source returned HTTP ${response.status} for ${url}`);
   }
   const html = await response.text();
   const listing = getListingData(html);

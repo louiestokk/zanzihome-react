@@ -1,6 +1,6 @@
 import React from "react";
-import ZanzipalmsDetailsPage from "../../../../../views/ZanzipalmsDetailsPage";
-import { getZanzipalmsProperty } from "../../../../../lib/zanzipalms";
+import PartnerAgencyDetailsPage from "../../../../../views/PartnerAgencyDetailsPage";
+import { getPartnerListing } from "../../../../../lib/partnerListings";
 
 const siteUrl = "https://www.zanzihome.com";
 
@@ -12,16 +12,16 @@ function getSchemaType(category) {
 }
 
 export async function generateMetadata({ params }) {
-  const property = await getZanzipalmsProperty(params.id);
+  const property = await getPartnerListing(params.id);
 
   if (!property) {
     return {
-      title: "Zanzipalms Partner Property | ZanziHome",
+      title: "Partner Agency Property | ZanziHome",
       description: "Explore luxury partner properties in Zanzibar.",
     };
   }
 
-  const canonical = `${siteUrl}/partners/zanzipalms/property/${property.id}`;
+  const canonical = `${siteUrl}/partners/zanzihome-partner-agency/property/${property.id}`;
   const title = `${property.title} in ${property.Area}, Zanzibar | ZanziHome`;
   const description = property.description || `Explore ${property.title} in ${property.Area}, Zanzibar.`;
 
@@ -44,12 +44,12 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function ZanzipalmsDetailsPageRoute({ params }) {
-  const property = await getZanzipalmsProperty(params.id);
+export default async function PartnerAgencyDetailsPageRoute({ params }) {
+  const property = await getPartnerListing(params.id);
 
-  if (!property) return <ZanzipalmsDetailsPage />;
+  if (!property) return <PartnerAgencyDetailsPage />;
 
-  const canonical = `${siteUrl}/partners/zanzipalms/property/${property.id}`;
+  const canonical = `${siteUrl}/partners/zanzihome-partner-agency/property/${property.id}`;
   const price = property.price.match(/[\d,.]+/)?.[0]?.replace(/,/g, "");
   const schema = {
     "@context": "https://schema.org",
@@ -90,7 +90,7 @@ export default async function ZanzipalmsDetailsPageRoute({ params }) {
           url: canonical,
           priceCurrency: "USD",
           availability: "https://schema.org/InStock",
-          seller: { "@type": "RealEstateAgent", name: "Zanzipalms" },
+          seller: { "@type": "RealEstateAgent", name: "ZanziHome Partner Agency" },
           ...(price ? { price } : {}),
         },
       },
@@ -100,7 +100,7 @@ export default async function ZanzipalmsDetailsPageRoute({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
-      <ZanzipalmsDetailsPage />
+      <PartnerAgencyDetailsPage />
     </>
   );
 }

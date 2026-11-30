@@ -15,7 +15,7 @@ const PartnerFeaturedSection = () => {
   useEffect(() => {
     const fetchProperties = async () => {
       try {
-        const response = await fetch("/api/zanzipalms");
+        const response = await fetch("/api/partner-listings");
         if (!response.ok) throw new Error("API request failed");
         const data = await response.json();
         if (!Array.isArray(data)) throw new Error("Invalid partner listings response");
@@ -72,9 +72,9 @@ const PartnerFeaturedSection = () => {
       <div className="popular-header">
         <div className="popular-title-container">
           <span className="partner-badge" style={{ display: "inline-block", marginBottom: "8px" }}>Partner Agent</span>
-          <h2 className="popular-title">Zanzipalms Properties</h2>
+          <h2 className="popular-title">ZanziHome Partner Agency Properties</h2>
           <p className="popular-subtitle">
-            Luxury properties from our verified partner <strong>Zanzipalms</strong>
+            Luxury properties from our verified partner <strong>ZanziHome Partner Agency</strong>
           </p>
         </div>
 
@@ -133,7 +133,7 @@ const PartnerFeaturedSection = () => {
               key={tour.id}
               className="popular-card"
               onClick={() => {
-                router.push(`/partners/zanzipalms/property/${tour.id}`);
+                router.push(`/partners/zanzihome-partner-agency/property/${tour.id}`);
               }}
             >
               {/* Image Wrapper */}
@@ -141,15 +141,15 @@ const PartnerFeaturedSection = () => {
                 <img
                   loading="lazy"
                   src={tour.url}
-                  alt={`${tour.title} Zanzipalms`}
-                  title={`${tour.title} Zanzipalms`}
+                  alt={`${tour.title} ZanziHome Partner Agency`}
+                  title={`${tour.title} ZanziHome Partner Agency`}
                   className="popular-img"
                 />
 
                 {/* Badges */}
                 <div className="popular-badge-container">
                   <span className="popular-badge-featured" style={{ background: "rgba(1, 58, 23, 0.85)", color: "#fff" }}>
-                    🌴 Zanzipalms
+                    ZanziHome Partner Agency
                   </span>
                   <span className="popular-badge-featured" style={{ background: "#FFD700", color: "#000" }}>
                     {tour.Rent === "Rent" ? "For Rent" : "For Sale"}
@@ -205,14 +205,14 @@ const PartnerFeaturedSection = () => {
         )}
       </div>
 
-      {/* Button to see all Zanzipalms listings */}
+      {/* Button to see all partner agency listings */}
       {!loading && properties.length > 0 && (
         <div className="partner-cta-container">
           <button
-            onClick={() => router.push("/partners/zanzipalms")}
+            onClick={() => router.push("/partners/zanzihome-partner-agency")}
             className="partner-see-all-btn"
           >
-            See All Zanzipalms Listings
+            See All Partner Agency Listings
           </button>
         </div>
       )}

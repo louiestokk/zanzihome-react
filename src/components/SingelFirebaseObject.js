@@ -8,6 +8,7 @@ import { FiUser } from "react-icons/fi";
 import SingelObjectInfo from "./SingelObjectInfo";
 import Brokers from "./Brokers";
 import CompanyLeadForm from "./CompanyLeadForm";
+import { isPartnerAgencyContact, PARTNER_AGENCY_NAME } from "../utils/partnerEmails";
 import { useUserContext } from "../user_context";
 import { useSelector } from "react-redux";
 import { getFirestoreData } from "../redux-toolkit/firebaseDataSlice";
@@ -181,6 +182,9 @@ const [openIndex, setOpenIndex] = useState(null);
           isCompany,
         } = object;
 
+        const displayCompanyName = isPartnerAgencyContact(Name, Email)
+          ? PARTNER_AGENCY_NAME
+          : Name;
         const price = Price ?? object.price;
         const formattedPrice = price == null || price === "" ? null : price.toLocaleString();
         const hasCoords = lat && lng && !isNaN(Number(lat)) && !isNaN(Number(lng)) && Number(lat) !== 0 && Number(lng) !== 0;
@@ -243,7 +247,7 @@ const [openIndex, setOpenIndex] = useState(null);
                           "availability": "https://schema.org/InStock",
                           "seller": {
                             "@type": "RealEstateAgent",
-                            "name": Name,
+                            "name": displayCompanyName,
                             "telephone": Phone,
                             "email": Email
                           }
@@ -443,13 +447,13 @@ const [openIndex, setOpenIndex] = useState(null);
                   <CompanyLeadForm
                     listingTitle={Title}
                     listingId={adId}
-                    companyName={Name}
+                    companyName={displayCompanyName}
                     companyEmail={Email}
                     isCompany={isCompany}
                     about={About}
                   />
                 ) : (
-                  <Brokers contact={Name} agency={Name} number={Phone} email={Email} whatsapp={WhatsApp} about={About} isCompany={isCompany} />
+                  <Brokers contact={displayCompanyName} agency={displayCompanyName} number={Phone} email={Email} whatsapp={WhatsApp} about={About} isCompany={isCompany} />
                 )}
 
                 {/* Boost Card */}

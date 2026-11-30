@@ -9,7 +9,7 @@ import Abovefooter from "../components/Abovefooter";
 import AdBanner from "../components/AdBanner";
 import MatchRequestStepper from "../components/MatchRequestStepper";
 
-const ZanzipalmsPartnerPage = () => {
+const PartnerAgencyPage = () => {
   const router = useRouter();
   const [properties, setProperties] = useState([]);
   const [filteredProperties, setFilteredProperties] = useState([]);
@@ -25,7 +25,7 @@ const ZanzipalmsPartnerPage = () => {
   useEffect(() => {
     const fetchProperties = async () => {
       try {
-        const response = await fetch("/api/zanzipalms");
+        const response = await fetch("/api/partner-listings");
         if (!response.ok) throw new Error("API request failed");
         const data = await response.json();
         if (!Array.isArray(data)) throw new Error("Invalid partner listings response");
@@ -36,7 +36,7 @@ const ZanzipalmsPartnerPage = () => {
         const areas = Array.from(new Set(data.map(p => p.Area))).filter(Boolean).sort();
         setDynamicAreas(areas);
       } catch (err) {
-        console.error("Error fetching Zanzipalms partner listings:", err);
+        console.error("Error fetching partner agency listings:", err);
         setError(true);
       } finally {
         setLoading(false);
@@ -75,11 +75,11 @@ const ZanzipalmsPartnerPage = () => {
         <div className="partner-breadcrumbs">
           <Link href="/">Home</Link>
           <span>/</span>
-          <span>Zanzipalms Partner</span>
+          <span>ZanziHome Partner Agency</span>
         </div>
-        <h1 className="partner-page-hero-title">Zanzipalms Listings</h1>
+        <h1 className="partner-page-hero-title">ZanziHome Partner Agency Listings</h1>
         <p className="partner-page-hero-subtitle">
-          Explore Zanzipalms' luxury catalog on ZanziHome. Find premium villas, apartments, beachfront plots, and commercial projects across the island.
+          Explore the ZanziHome Partner Agency collection of premium villas, apartments, beachfront plots, and commercial projects across the island.
         </p>
       </section>
 
@@ -168,7 +168,7 @@ const ZanzipalmsPartnerPage = () => {
           </div>
         ) : error ? (
           <div style={{ textAlign: "center", padding: "40px", color: "#b91c1c" }}>
-            Failed to load properties from Zanzipalms. Please try again later.
+            Failed to load partner agency properties. Please try again later.
           </div>
         ) : filteredProperties.length === 0 ? (
           <div style={{ textAlign: "center", padding: "40px", color: "#6b7280" }}>
@@ -180,7 +180,7 @@ const ZanzipalmsPartnerPage = () => {
               <div
                 key={prop.id}
                 className="prop-card"
-                onClick={() => router.push(`/partners/zanzipalms/property/${prop.id}`)}
+                onClick={() => router.push(`/partners/zanzihome-partner-agency/property/${prop.id}`)}
               >
                 {/* Image */}
                 <div className="prop-img-wrapper">
@@ -190,7 +190,7 @@ const ZanzipalmsPartnerPage = () => {
                     alt={prop.title}
                     className="prop-img"
                   />
-                  <div className="prop-badge-partner">🌴 Zanzipalms</div>
+                  <div className="prop-badge-partner">ZanziHome Partner Agency</div>
                   <div className="prop-badge-transaction">
                     {prop.Rent === "Rent" ? "For Rent" : "For Sale"}
                   </div>
@@ -243,4 +243,4 @@ const ZanzipalmsPartnerPage = () => {
   );
 };
 
-export default ZanzipalmsPartnerPage;
+export default PartnerAgencyPage;

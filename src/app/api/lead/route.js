@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { db } from "../../../firebase";
+import { isPartnerAgencyContact } from "../../../utils/partnerEmails";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
@@ -31,27 +32,27 @@ export async function POST(request) {
       companyEmail
     } = body || {};
 
-    if (!userName || !userEmail || !userMessage || !listingUrl || !companyEmail) {
+    const isPartnerAgencyLead = isPartnerAgencyContact(companyName, companyEmail);
+    const normalizedCompanyEmail =
+      typeof companyEmail === "string" ? companyEmail.trim() : "";
+    const recipientEmail = isPartnerAgencyLead ? ADMIN_EMAIL?.trim() : normalizedCompanyEmail;
+
+    if (!userName || !userEmail || !userMessage || !listingUrl || (!isPartnerAgencyLead && !normalizedCompanyEmail)) {
       return Response.json(
         { error: "Missing required inquiry information." },
         { status: 400 }
       );
     }
 
-    const normalizedCompanyName = (companyName || "").trim().toLowerCase();
-    const normalizedCompanyEmail = companyEmail.trim().toLowerCase();
-    const isZanzipalmsLead =
-      normalizedCompanyName === "zanzipalms" ||
-      normalizedCompanyEmail.endsWith("@zanzipalms.com");
-    const recipientEmail = isZanzipalmsLead ? ADMIN_EMAIL?.trim() : companyEmail;
-
     if (!recipientEmail) {
-      console.error("Admin email is not configured for a Zanzipalms lead.");
+      console.error("Admin email is not configured for a partner agency lead.");
       return Response.json(
         { error: "Lead notifications are not configured." },
         { status: 500 }
       );
     }
+
+    const leadCompanyEmail = isPartnerAgencyLead ? recipientEmail : normalizedCompanyEmail;
 
     // Persist the lead so it shows up in the admin dashboard, grouped by company.
     let leadDocId = null;
@@ -65,8 +66,8 @@ export async function POST(request) {
         listingTitle: listingTitle || "",
         listingUrl,
         companyName: companyName || "",
-        companyEmail,
-        companyEmailKey: companyEmail.trim().toLowerCase(),
+        companyEmail: leadCompanyEmail,
+        companyEmailKey: leadCompanyEmail.toLowerCase(),
         status: "new",
         createdAt: serverTimestamp()
       });
@@ -119,7 +120,7 @@ export async function POST(request) {
 
             <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #e5e7eb; font-size: 13px; color: #6b7280;">
               <strong>Listed by company:</strong> ${escapeHtml(companyName || "N/A")}<br />
-              <strong>Company contact email:</strong> ${escapeHtml(companyEmail)}
+              <strong>Company contact email:</strong> ${escapeHtml(leadCompanyEmail)}
             </div>
 
             <p style="margin: 22px 0 0; font-size: 14px; color: #374151;">
@@ -142,7 +143,7 @@ export async function POST(request) {
             <p style="margin: 0 0 12px; font-size: 16px;">Hi ${escapeHtml(userName)},</p>
             <p style="margin: 0 0 20px; font-size: 15px; line-height: 1.7; color: #4b5563;">
               Thank you for your interest. We have received your inquiry and
-              ${isZanzipalmsLead
+              ${isPartnerAgencyLead
                 ? "forwarded it to our admin team for follow-up. They typically respond within 1 hour."
                 : `forwarded it to ${escapeHtml(companyName || "the listing agent")}. They typically respond within 1 hour.`}
             </p>
@@ -184,11 +185,11 @@ export async function POST(request) {
       </div>
     `;
 
-    // Mail 1: send Zanzipalms leads only to the admin; other leads go to the company and bcc admin.
+    // Partner agency leads go only to the admin; other leads go to the company and bcc admin.
     const companyEmailResult = await resend.emails.send({
       from: FROM_ADDRESS,
       to: [recipientEmail],
-      ...(isZanzipalmsLead ? {} : { bcc: [ADMIN_EMAIL] }),
+      ...(isPartnerAgencyLead ? {} : { bcc: [ADMIN_EMAIL] }),
       replyTo: userEmail,
       subject: `New Lead: ${userName} is interested in ${listingTitle}`,
       html: companyHtml,
@@ -217,7 +218,7 @@ export async function POST(request) {
         {
           error: companyEmailError
             ? `Failed to send the lead notification: ${companyEmailError}`
-            : `${isZanzipalmsLead ? "The admin team was notified" : "The agent was notified"}, but your confirmation email could not be sent: ${userEmailError}`,
+            : `${isPartnerAgencyLead ? "The admin team was notified" : "The agent was notified"}, but your confirmation email could not be sent: ${userEmailError}`,
           leadId: leadDocId,
           companyEmailId: companyEmailResult.data?.id || null,
           userEmailId: userEmailResult.data?.id || null,
@@ -231,7 +232,7 @@ export async function POST(request) {
       leadId: leadDocId,
       companyEmailId: companyEmailResult.data?.id || null,
       userEmailId: userEmailResult.data?.id || null,
-      sentToAdmin: isZanzipalmsLead,
+      sentToAdmin: isPartnerAgencyLead,
     });
   } catch (error) {
     console.error("Lead email send failed:", error);

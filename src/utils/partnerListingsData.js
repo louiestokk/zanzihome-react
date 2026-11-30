@@ -1,7 +1,7 @@
-// Static mapping of Zanzipalms property IDs to scraped price, size, and room metadata.
+// Static mapping of partner property IDs to scraped price, size, and room metadata.
 // Generated on 2026-08-10T15:30:07.020Z
 
-export const zanzipalmsStaticData = {
+export const partnerListingsStaticData = {
   "18367": {
     "price": "$875,000",
     "size": null,
