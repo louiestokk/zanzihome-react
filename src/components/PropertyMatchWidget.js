@@ -88,7 +88,7 @@ export default function PropertyMatchWidget() {
         aria-expanded={isOpen}
         onClick={() => setIsOpen(true)}
       >
-        <span aria-hidden="true">⌂</span>
+        <span aria-hidden="true" style={{fontSize:"18px"}}>💬</span>
         <span>Get free property matches</span>
         <span className="property-match-trigger-time">~1 min</span>
       </button>
@@ -102,10 +102,10 @@ export default function PropertyMatchWidget() {
         >
           <section
             ref={dialogRef}
-            className="property-match-dialog"
+            className="property-match-dialog property-match-chat-dialog"
             role="dialog"
             aria-modal="true"
-            aria-label="Get free property matches"
+            aria-label="Zanzihome Assistant"
             tabIndex={-1}
           >
             <button
@@ -117,7 +117,7 @@ export default function PropertyMatchWidget() {
             >
               &times;
             </button>
-            <MatchRequestStepper />
+            <MatchRequestStepper chatMode />
           </section>
         </div>
       )}

@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useId } from "react";
 
-const MatchRequestStepper = () => {
+const MatchRequestStepper = ({ chatMode = false }) => {
   const idPrefix = useId();
   const [step, setStep] = useState(1);
   const [offer, setOffer] = useState(""); // "Buy" or "Rent"
@@ -22,6 +22,16 @@ const MatchRequestStepper = () => {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const autocompleteRef = useRef(null);
+  const chatMessagesRef = useRef(null);
+
+  useEffect(() => {
+    if (chatMode && chatMessagesRef.current) {
+      chatMessagesRef.current.scrollTo({
+        top: chatMessagesRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  }, [chatMode, step, submitted]);
 
   const zanzibarAreas = [
     "Flexible / Any area",
@@ -69,6 +79,7 @@ const MatchRequestStepper = () => {
     setArea(selected);
     setShowSuggestions(false);
     setErrorMsg("");
+    if (chatMode) setStep(3);
   };
 
   const handleNext = () => {
@@ -139,11 +150,11 @@ const MatchRequestStepper = () => {
   };
 
   return (
-    <div className="match-stepper-container">
+    <div className={`match-stepper-container${chatMode ? " match-chat-mode" : ""}`}>
       
 
       {/* Left Column - Desktop Service Info */}
-      <div className="info-column">
+      {!chatMode && <div className="info-column">
         <h3 className="info-title">Tell Us What You Are Looking For</h3>
         <p className="info-subtitle">
           Share your budget and preferred area. Our team will review your request and help you find suitable properties.
@@ -186,10 +197,20 @@ const MatchRequestStepper = () => {
             </div>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* Right Column - Form / Stepper */}
       <div className="form-column">
+        {chatMode && (
+          <div className="match-chat-header">
+            <span className="match-chat-robot" aria-hidden="true">🤖</span>
+            <div>
+              <h2>Zanzihome Assistant</h2>
+              <p>Property matches, made personal</p>
+            </div>
+            <span className="match-chat-status" aria-label="Online" />
+          </div>
+        )}
         {!submitted ? (
           <>
             <div className="stepper-header">
@@ -197,16 +218,72 @@ const MatchRequestStepper = () => {
                 <p>Tell us what you need. It takes about a minute and there is no obligation.</p>
             </div>
 
-            <div className="progress-indicator">
+            {!chatMode && <div className="progress-indicator">
               <div className={`progress-dot ${step === 1 ? "active" : ""}`} />
               <div className={`progress-dot ${step === 2 ? "active" : ""}`} />
               <div className={`progress-dot ${step === 3 ? "active" : ""}`} />
               <div className={`progress-dot ${step === 4 ? "active" : ""}`} />
-            </div>
+            </div>}
 
             {errorMsg && <div className="stepper-error">{errorMsg}</div>}
 
-            <div className="step-content">
+            {chatMode && (
+              <div className="match-chat-messages" ref={chatMessagesRef} aria-live="polite">
+                <div className="match-chat-message assistant">
+                  Hi! 👋 I can help you find a property in Zanzibar. What are you looking for?
+                </div>
+                {step > 1 && (
+                  <>
+                    <div className="match-chat-message assistant">
+                      Are you looking to buy or rent?
+                    </div>
+                    <div className="match-chat-message user">
+                      {offer === "Buy" ? "Buy a property" : "Rent a property"}
+                    </div>
+                  </>
+                )}
+                {step > 2 && (
+                  <>
+                    <div className="match-chat-message assistant">
+                      Which area of Zanzibar do you prefer?
+                    </div>
+                    <div className="match-chat-message user">{area}</div>
+                  </>
+                )}
+                {step > 3 && (
+                  <>
+                    <div className="match-chat-message assistant">
+                      What budget and timing should we keep in mind?
+                    </div>
+                    <div className="match-chat-message user">
+                      {budget ? `Budget: $${budget}` : "No budget specified"} · {timeframe}
+                    </div>
+                  </>
+                )}
+                {!submitted && (
+                  <div className="match-chat-message assistant">
+                    {step === 1 && "Are you looking to buy or rent in Zanzibar?"}
+                    {step === 2 && "Which area of Zanzibar do you prefer? Search or choose an area."}
+                    {step === 3 && "What budget and timing should we keep in mind?"}
+                    {step === 4 && "Great! How can our team contact you with suitable matches?"}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div
+              className={`step-content${chatMode && showSuggestions ? " has-suggestions" : ""}`}
+              style={
+                chatMode && showSuggestions
+                  ? {
+                      "--suggestions-space": `${Math.min(
+                        Math.max(suggestions.length, 1) * 37 + 7,
+                        180
+                      )}px`,
+                    }
+                  : undefined
+              }
+            >
               {step === 1 && (
                 <div className="input-group">
                   <label>I want to:</label>
@@ -217,6 +294,7 @@ const MatchRequestStepper = () => {
                       onClick={() => {
                         setOffer("Rent");
                         setErrorMsg("");
+                        if (chatMode) setStep(2);
                       }}
                     >
                       Rent Property
@@ -227,6 +305,7 @@ const MatchRequestStepper = () => {
                       onClick={() => {
                         setOffer("Buy");
                         setErrorMsg("");
+                        if (chatMode) setStep(2);
                       }}
                     >
                       Buy Property
@@ -372,7 +451,7 @@ const MatchRequestStepper = () => {
 
               {step < 4 ? (
                 <button type="button" className="btn-stepper primary" onClick={handleNext}>
-                  Next Step
+                  {chatMode ? "Continue" : "Next Step"}
                 </button>
               ) : (
                 <button
