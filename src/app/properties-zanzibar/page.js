@@ -1,4 +1,4 @@
-import React, { Suspense } from "react";
+import React from "react";
 import AllPropertiesPage from "../../views/AllPropertiesPage";
 import { getProperties } from "../../lib/db";
 
@@ -20,7 +20,7 @@ export const metadata = {
   },
 };
 
-export default async function PropertiesZanzibarPage() {
+export default async function PropertiesZanzibarPage({ searchParams = {} }) {
   const properties = await getProperties();
   const listedProperties = properties.filter((property) => property && property.paid && !property.removed);
   
@@ -146,9 +146,7 @@ export default async function PropertiesZanzibarPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
         suppressHydrationWarning={true}
       />
-      <Suspense fallback={<div>Loading properties...</div>}>
-        <AllPropertiesPage initialProperties={properties} />
-      </Suspense>
+      <AllPropertiesPage initialProperties={properties} searchParams={searchParams} />
     </>
   );
 }

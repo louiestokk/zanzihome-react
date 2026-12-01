@@ -4344,6 +4344,42 @@ border-top-right-radius: 5px;
           color: #013a17;
         }
 
+        .object-description {
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 3;
+          max-height: 4.5em;
+          overflow: hidden;
+          margin: 0 0 4px;
+          color: #4b5563;
+          font-size: 13px;
+          line-height: 1.5;
+          white-space: pre-line;
+        }
+
+        .object-description--expanded {
+          display: block;
+          -webkit-line-clamp: unset;
+          max-height: none;
+          overflow: visible;
+        }
+
+        .object-description-toggle {
+          margin: 0 0 12px;
+          padding: 0;
+          border: 0;
+          background: transparent;
+          color: #0b8b3a;
+          font: inherit;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .object-description-toggle:hover {
+          text-decoration: underline;
+        }
+
         /* Price Details */
         .object-price-row {
           display: flex;

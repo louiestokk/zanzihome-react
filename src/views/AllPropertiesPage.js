@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { BiMap } from "react-icons/bi";
 import Objects from "../components/Objects";
 import Popular from "../components/Popular";
@@ -20,19 +19,23 @@ import { villages } from "../utils/data";
 import { faqdata } from "../utils/faq";
 
 const types = ["House", "Apartment", "Land", "Business"];
+const getSearchParam = (value, fallback) =>
+  (Array.isArray(value) ? value[0] : value) || fallback;
 
-const AllPropertiesPage = ({ initialProperties }) => {
-  const searchParams = useSearchParams();
-  const initialOffer = searchParams.get("offer") || "All";
-  const initialType = searchParams.get("type") || "All";
-  const initialArea = searchParams.get("area") || "Whole Zanzibar";
+const AllPropertiesPage = ({ initialProperties, searchParams = {} }) => {
+  const initialOffer = getSearchParam(searchParams.offer, "All");
+  const initialType = getSearchParam(searchParams.type, "All");
+  const initialArea = getSearchParam(searchParams.area, "Whole Zanzibar");
 
   const [offerType, setOfferType] = useState(initialOffer); // All, Sale, Rent
   const [propertyType, setPropertyType] = useState(initialType); // All, House, Apartment, Land, Business
   const [selectedArea, setSelectedArea] = useState(initialArea);
   const dispatch = useDispatch();
-  const reduxData = useSelector(getRawFirestoreData) || [];
-  const firestoreData = reduxData.length > 0 ? reduxData : (initialProperties || []);
+  const reduxData = useSelector(getRawFirestoreData);
+  const firestoreData = useMemo(
+    () => reduxData.length > 0 ? reduxData : (initialProperties || []),
+    [reduxData, initialProperties]
+  );
 
   // Fallback API fetch if Redux data is empty
   useEffect(() => {
@@ -58,20 +61,15 @@ const AllPropertiesPage = ({ initialProperties }) => {
     setSelectedArea(initialArea);
   }, [initialOffer, initialType, initialArea]);
 
-  // Filter effect: run filters sequentially whenever filter states or raw data change
-  useEffect(() => {
-    if (firestoreData.length === 0) return;
-
+  const filteredProperties = useMemo(() => {
     let filtered = [...firestoreData];
 
-    // 1. Filter by Offer/Transaction Type
     if (offerType === "Sale") {
       filtered = filtered.filter(el => el.Rent !== "Rent");
     } else if (offerType === "Rent") {
       filtered = filtered.filter(el => el.Rent === "Rent");
     }
 
-    // 2. Filter by Property Category
     if (propertyType !== "All") {
       filtered = filtered.filter(el => {
         const cat = el.category === "Hand" ? "Land" : el.category;
@@ -79,16 +77,20 @@ const AllPropertiesPage = ({ initialProperties }) => {
       });
     }
 
-    // 3. Filter by Village/Area Location
     if (selectedArea !== "Whole Zanzibar") {
       const normalize = (str) => str?.toLowerCase().replace(/[-\s]/g, "") || "";
       const targetAreaNormalized = normalize(selectedArea);
       filtered = filtered.filter(el => normalize(el.Area) === targetAreaNormalized);
     }
 
-    // Update Redux state so that Objects component and Map automatically display the correct subset
-    dispatch(setFilteredData(filtered));
-  }, [offerType, propertyType, selectedArea, firestoreData, dispatch]);
+    return filtered;
+  }, [firestoreData, offerType, propertyType, selectedArea]);
+
+  useEffect(() => {
+    if (firestoreData.length > 0) {
+      dispatch(setFilteredData(filteredProperties));
+    }
+  }, [firestoreData, filteredProperties, dispatch]);
 
   return (
     <section style={{ fontFamily: "Poppins, sans-serif", background: "#fafbfa", paddingBottom: "40px" }}>
@@ -333,7 +335,7 @@ const AllPropertiesPage = ({ initialProperties }) => {
       </div>
 
       {/* PROPERTIES GRID OBJECTS */}
-      <Objects />
+      <Objects initialProperties={filteredProperties} />
       <PartnerFeaturedSection />
       {/* BOOST CTA MID-LIST */}
   

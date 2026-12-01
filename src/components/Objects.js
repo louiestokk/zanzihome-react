@@ -1,20 +1,66 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ImHome } from "react-icons/im";
 import Link from "next/link";
 import { useSelector } from "react-redux";
 import { Audio } from "react-loader-spinner";
 import { getFirestoreData } from "../redux-toolkit/firebaseDataSlice";
 
-const Objects = () => {
-  const firestoreData = useSelector(getFirestoreData);
+const PropertyDescription = ({ description }) => {
+  const descriptionRef = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const [canExpand, setCanExpand] = useState(true);
+
+  useEffect(() => {
+    const element = descriptionRef.current;
+    if (!element || expanded) return;
+
+    const updateCanExpand = () => {
+      setCanExpand(element.scrollHeight > element.clientHeight + 1);
+    };
+
+    updateCanExpand();
+
+    if (typeof ResizeObserver === "undefined") return;
+    const resizeObserver = new ResizeObserver(updateCanExpand);
+    resizeObserver.observe(element);
+    return () => resizeObserver.disconnect();
+  }, [description, expanded]);
+
+  return (
+    <div className="object-description-wrapper">
+      <p
+        ref={descriptionRef}
+        className={`object-description${expanded ? " object-description--expanded" : ""}`}
+      >
+        {description}
+      </p>
+      {canExpand && (
+        <button
+          type="button"
+          className="object-description-toggle"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "Show less description" : "Show full description"}
+        </button>
+      )}
+    </div>
+  );
+};
+
+const Objects = ({ initialProperties }) => {
+  const reduxData = useSelector(getFirestoreData);
+  const firestoreData = initialProperties ?? reduxData;
 
   if (!firestoreData || firestoreData.length === 0) {
     return (
       <div className="modern-loader-container">
         <div className="modern-spinner"></div>
-        <p className="modern-loader-text">Loading properties...</p>
+        <p className="modern-loader-text">
+          {initialProperties ? "No properties found." : "Loading properties..."}
+        </p>
       </div>
     );
   }
@@ -43,6 +89,7 @@ const Objects = () => {
             Rent,
             category,
             Title,
+            Text,
             Price,
             Size,
             Rooms,
@@ -54,6 +101,7 @@ const Objects = () => {
           } = obj;
 
           const imageUrl = uri || imagesArray?.[0];
+          const description = typeof Text === "string" ? Text.trim() : "";
 
           return (
             <div key={index} className="object-card">
@@ -63,8 +111,8 @@ const Objects = () => {
                 <Link href={`/propertys/property/${adId}`}>
                   <img
                     src={imageUrl}
-                    alt={`Property in ${Area}, Zanzibar`}
-                    title={`Property in ${Area}, Zanzibar`}
+                    alt={Title ? `${Title} - property in ${Area}, Zanzibar` : `Property in ${Area}, Zanzibar`}
+                    title={Title || `Property in ${Area}, Zanzibar`}
                     loading="lazy"
                     className="object-img"
                   />
@@ -110,6 +158,9 @@ const Objects = () => {
                   <h3 className="object-title" style={{ color: Title === "SOLD" ? "red" : "#111827" }}>
                     {Title}
                   </h3>
+                  {description && (
+                    <PropertyDescription description={description} />
+                  )}
 
                   {/* Location Pin */}
                   <div style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "13px", color: "#6b7280", marginBottom: "14px" }}>
