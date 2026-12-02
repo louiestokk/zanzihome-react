@@ -22,6 +22,15 @@ const propertyzanzibar = ({ initialProperties }) => {
      <Popular
         title={"Featured Properties in Zanzibar"}
         images={[
+             {
+              url: "https://firebasestorage.googleapis.com/v0/b/homenet-47307.appspot.com/o/files%2F1796199045837_IMG_4606.jpeg?alt=media&token=be002ecc-e593-4740-8d59-514895471a90",
+              imgText: "Prime Beachside Plot - Most Popular Area in Paje",
+              adId: Number(418878238),
+              type: "Plot",
+              price: "$120,000",
+              size: "450",
+              rooms:'12'
+            },
               {
               url: "https://firebasestorage.googleapis.com/v0/b/homenet-47307.appspot.com/o/files%2F1788375016732_restaurant-for-sale-paje-zanzibar.png?alt=media&token=1d9d45ac-b546-42eb-a09e-57b4ba735338",
               imgText: "Established Fast-Food Restaurant for Sale in Prime Paje Location",
