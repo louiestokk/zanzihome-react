@@ -414,7 +414,7 @@ const Contact = () => {
             </div>
             <div className="info-card-body">
               <h4>Our Visiting Office</h4>
-              <p>ZanziHome.com / Tripple M Ltd<br />Stone Town Zanzibar</p>
+              <p>ZanziHome.com / Stokk Tech LTD<br />Stone Town Zanzibar</p>
             </div>
           </div>
 

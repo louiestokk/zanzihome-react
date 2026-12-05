@@ -20,7 +20,7 @@ const Payments = () => {
         <article>
           <div className="contact-adress">
             <h4>Visiting address</h4>
-            <p>ZanziHome.com / Tripple M Ltd</p>
+            <p>ZanziHome.com / Stokk Tech LTD</p>
           </div>
           <div className="contact-adress" style={{ marginTop: "1rem" }}>
             <h4>Call us</h4>
