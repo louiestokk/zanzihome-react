@@ -151,7 +151,7 @@ const PartnerAgencyPage = () => {
         </div>
       </div>
 
-      {/* Main Grid */}
+      {/* Main Grid
       <div className="grid-container">
         {loading ? (
           <div className="cards-grid">
@@ -182,7 +182,7 @@ const PartnerAgencyPage = () => {
                 className="prop-card"
                 onClick={() => router.push(`/partners/zanzihome-partner-agency/property/${prop.id}`)}
               >
-                {/* Image */}
+                Image
                 <div className="prop-img-wrapper">
                   <img
                     loading="lazy"
@@ -196,7 +196,7 @@ const PartnerAgencyPage = () => {
                   </div>
                 </div>
 
-                {/* Card Body */}
+                Card Body
                 <div className="prop-card-body">
                   <div>
                     <div className="prop-card-header">
@@ -233,6 +233,7 @@ const PartnerAgencyPage = () => {
           </div>
         )}
       </div>
+      */}
 
       <div style={{ maxWidth: "1200px", margin: "2rem auto" }}>
         <MatchRequestStepper />

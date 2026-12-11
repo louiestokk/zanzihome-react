@@ -509,8 +509,7 @@ const SeoPage = ({ area, properties, type }) => {
     one of the most promising emerging markets for real estate in East Africa.
   </p>
 </div>
-      <PartnerFeaturedSection />
-
+        {/* <PartnerFeaturedSection /> */}
       <div style={{ margin: "2rem 0",padding:'1rem',textAlign:'center',maxWidth:'1000px' }}>
         <h2 className="best-airmax-text">Trusted by Our Clients</h2>
         <p style={{lineHeight:'26px',marginTop:'0.5rem'}}>

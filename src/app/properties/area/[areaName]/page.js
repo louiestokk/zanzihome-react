@@ -193,7 +193,7 @@ export default async function AreaPropertiesPageRoute({ params }) {
   </div>
 )}
 */}
-        <PartnerFeaturedSection />
+        {/* <PartnerFeaturedSection /> */}
         <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 15px 40px 15px" }}>
           <MatchRequestStepper />
         </div>

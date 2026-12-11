@@ -345,7 +345,7 @@ const AllPropertiesPage = ({ initialProperties, searchParams = {} }) => {
 
       {/* PROPERTIES GRID OBJECTS */}
       <Objects initialProperties={filteredProperties} />
-      <PartnerFeaturedSection />
+      {/* <PartnerFeaturedSection /> */}
       {/* BOOST CTA MID-LIST */}
   
 

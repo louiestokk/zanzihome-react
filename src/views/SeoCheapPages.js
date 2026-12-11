@@ -170,8 +170,7 @@ const SeoCheapPages = ({ area, properties, type }) => {
         </div>
 
         {/* Partner listing slider integration for high exposure */}
-        <PartnerFeaturedSection />
-
+        {/* <PartnerFeaturedSection /> */}
         {/* Stepper Conversion Element */}
         <div style={{ margin: "3rem 0" }}>
           <MatchRequestStepper />

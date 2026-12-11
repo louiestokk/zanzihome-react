@@ -331,8 +331,7 @@ const SeoInvestPages = ({ area, properties }) => {
           </details>
         ))}
       </div>
-      <PartnerFeaturedSection />
-
+      {/* <PartnerFeaturedSection /> */}
       {/* INTERNAL LINKS – REGIONS */}
       <div style={{ marginTop: "3rem" }}>
         <h3 style={{ marginBottom: "0.8rem", fontSize: "15px", fontWeight: "700", color: "#013a17" }}>
