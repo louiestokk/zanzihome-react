@@ -11,7 +11,6 @@ import LatestApartments from "../components/LatestApartments";
 import LatestHouses from "../components/LatestHouses";
 import LatestBusiness from "../components/LatestBusiness";
 import PartnerFeaturedSection from "../components/PartnerFeaturedSection";
-import CoccolagoonFeaturedSection from "../components/CoccolagoonFeaturedSection";
 
 const propertyzanzibar = ({ initialProperties }) => {
   return (
@@ -77,7 +76,7 @@ const propertyzanzibar = ({ initialProperties }) => {
         ]}
       />
 </div>
-{/* <PartnerFeaturedSection /> */}
+<PartnerFeaturedSection />
 <LatestApartments initialProperties={initialProperties} />
 <LatestHouses initialProperties={initialProperties} />
 <LatestBusiness initialProperties={initialProperties} />

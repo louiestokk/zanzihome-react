@@ -2,7 +2,6 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
-import CoccoLagoonPromo from "./CoccoLagoonPromo";
 
 const BannerSection = () => {
   const router = useRouter();

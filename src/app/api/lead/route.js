@@ -35,7 +35,12 @@ export async function POST(request) {
     const isPartnerAgencyLead = isPartnerAgencyContact(companyName, companyEmail);
     const normalizedCompanyEmail =
       typeof companyEmail === "string" ? companyEmail.trim() : "";
-    const recipientEmail = isPartnerAgencyLead ? ADMIN_EMAIL?.trim() : normalizedCompanyEmail;
+    const partnerEmail = "joe@mayer.co.tz";
+    const adminEmail = ADMIN_EMAIL?.trim();
+    const recipientEmails = isPartnerAgencyLead
+      ? [...new Set([partnerEmail, adminEmail].filter(Boolean))]
+      : [normalizedCompanyEmail];
+    const recipientEmail = recipientEmails[0];
 
     if (!userName || !userEmail || !userMessage || !listingUrl || (!isPartnerAgencyLead && !normalizedCompanyEmail)) {
       return Response.json(
@@ -44,15 +49,15 @@ export async function POST(request) {
       );
     }
 
-    if (!recipientEmail) {
-      console.error("Admin email is not configured for a partner agency lead.");
+    if (recipientEmails.length === 0) {
+      console.error("Lead notification email is not configured.");
       return Response.json(
         { error: "Lead notifications are not configured." },
         { status: 500 }
       );
     }
 
-    const leadCompanyEmail = isPartnerAgencyLead ? recipientEmail : normalizedCompanyEmail;
+    const leadCompanyEmail = isPartnerAgencyLead ? partnerEmail : normalizedCompanyEmail;
 
     // Persist the lead so it shows up in the admin dashboard, grouped by company.
     let leadDocId = null;
@@ -144,7 +149,7 @@ export async function POST(request) {
             <p style="margin: 0 0 20px; font-size: 15px; line-height: 1.7; color: #4b5563;">
               Thank you for your interest. We have received your inquiry and
               ${isPartnerAgencyLead
-                ? "forwarded it to our admin team for follow-up. They typically respond within 1 hour."
+                ? "forwarded it to the Partner Agency and our admin team for follow-up. They typically respond within 1 hour."
                 : `forwarded it to ${escapeHtml(companyName || "the listing agent")}. They typically respond within 1 hour.`}
             </p>
 
@@ -185,11 +190,11 @@ export async function POST(request) {
       </div>
     `;
 
-    // Partner agency leads go only to the admin; other leads go to the company and bcc admin.
+    // Partner agency leads go to Mayer and the configured admin; other leads go to the company and bcc admin.
     const companyEmailResult = await resend.emails.send({
       from: FROM_ADDRESS,
-      to: [recipientEmail],
-      ...(isPartnerAgencyLead ? {} : { bcc: [ADMIN_EMAIL] }),
+      to: recipientEmails,
+      ...(isPartnerAgencyLead ? {} : { bcc: [ADMIN_EMAIL].filter(Boolean) }),
       replyTo: userEmail,
       subject: `New Lead: ${userName} is interested in ${listingTitle}`,
       html: companyHtml,

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 
 import { AiFillHeart } from "react-icons/ai";
@@ -25,6 +26,34 @@ import { collection, query, where, getDocs } from "firebase/firestore";
 
 const underImgText = "If you are considering buying property in Zanzibar, you have come to the right place. We will summarize everything you need to know to make an informed decision about purchasing real estate on the island Zanzibar. From understanding the buying process to navigating local regulations, we have got you covered. Read on to learn more.";
 
+function mapPartnerListingToAd(partnerListing) {
+  const price = String(partnerListing.price || "").replace(/[^0-9.]/g, "").replace(/\.(?=.*\.)/g, "");
+  return {
+    adId: `mayer-${partnerListing.id}`,
+    partnerSlug: partnerListing.id,
+    adType: "RealEstate",
+    Name: "Partner Agency",
+    Email: "joe@mayer.co.tz",
+    Title: partnerListing.title,
+    Text: partnerListing.description,
+    Price: price || "",
+    Size: String(partnerListing.size || "").replace(/,/g, ""),
+    Rooms: partnerListing.rooms || 0,
+    Bath: partnerListing.bathrooms || 0,
+    isCompany: true,
+    isPartnerAgency: true,
+    About: "A premium real estate agency in Zanzibar specializing in luxury beachfront villas, plots, and apartments.",
+    Area: partnerListing.Area,
+    category: partnerListing.category,
+    Rent: partnerListing.Rent,
+    paid: true,
+    removed: false,
+    uri: partnerListing.url,
+    url: partnerListing.imagesArray || [partnerListing.url],
+    imagesArray: partnerListing.imagesArray || [partnerListing.url],
+  };
+}
+
 const SingelFirebaseObject = ({ adId: propAdId }) => {
   const router = useRouter();
   const firestoreData = useSelector(getFirestoreData);
@@ -42,6 +71,22 @@ const SingelFirebaseObject = ({ adId: propAdId }) => {
   useEffect(() => {
     const fetchLocalAd = async () => {
       if (!adId) return;
+
+      if (String(adId).startsWith("mayer-")) {
+        setLocalLoading(true);
+        try {
+          const slug = String(adId).replace(/^mayer-/, "");
+          const response = await fetch(`/api/partner-listings/${slug}`);
+          if (!response.ok) throw new Error("Partner listing not found");
+          const partnerListing = await response.json();
+          setLocalAd(mapPartnerListingToAd(partnerListing));
+        } catch (err) {
+          console.error("Error fetching partner listing:", err);
+        } finally {
+          setLocalLoading(false);
+        }
+        return;
+      }
       
       // Check if we already have it in firestoreData
       const found = firestoreData.find(object => String(object.adId) === String(adId));
@@ -180,6 +225,8 @@ const [openIndex, setOpenIndex] = useState(null);
           WhatsApp,
           About,
           isCompany,
+          isPartnerAgency,
+          partnerAgency,
         } = object;
 
         const displayCompanyName = isPartnerAgencyContact(Name, Email)
@@ -297,10 +344,19 @@ const [openIndex, setOpenIndex] = useState(null);
             />
 
             {/* 1. Header Title & Actions Row */}
+            {isPartnerAgency && (
+              <Link href="/partners/zanzihome-partner-agency" className="back-link">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <line x1="19" y1="12" x2="5" y2="12"></line>
+                  <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Back to Partner Agency Listings</span>
+              </Link>
+            )}
             <div className="property-main-header">
               <div className="header-title-box">
                 <span className="property-badge">
-                  {Rent === "Rent" ? "For Rent" : "For Sale"}
+                  {isPartnerAgency ? "Partner Agency • " : ""}{Rent === "Rent" ? "For Rent" : "For Sale"}
                 </span>
                 <h1 className="property-main-title">{Title}</h1>
                 <p className="property-main-location">
@@ -311,7 +367,7 @@ const [openIndex, setOpenIndex] = useState(null);
                   <span>{Area}, Zanzibar</span>
                 </p>
               </div>
-              <div className="header-action-box">
+              {!isPartnerAgency && <div className="header-action-box">
                 <button
                   onClick={() => {
                     if (user?.nickname) {
@@ -326,7 +382,7 @@ const [openIndex, setOpenIndex] = useState(null);
                   <AiFillHeart className={saved ? "fill-hjarta" : ""} style={{ fontSize: "16px" }} />
                   <span>{saved ? "Saved" : "Save Property"}</span>
                 </button>
-              </div>
+              </div>}
             </div>
 
             {/* 2. Grid split layout */}

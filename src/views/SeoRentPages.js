@@ -8,7 +8,6 @@ import { generateSeoRentText, normalizePropertyType } from "../utils/generateSeo
 import AdBanner from "../components/AdBanner";
 import MatchRequestStepper from "../components/MatchRequestStepper";
 import PartnerFeaturedSection from "../components/PartnerFeaturedSection";
-import CoccolagoonFeaturedSection from "../components/CoccolagoonFeaturedSection";
 
 const SeoRentPages = ({ area, properties, type }) => {
 
@@ -149,7 +148,7 @@ const SeoRentPages = ({ area, properties, type }) => {
       {formattedArea === "Pemba" && (
         <div>
           <h2 style={{ padding: "1rem", color: "#013a17" }}>Pemba Property Investments</h2>
-          <CoccolagoonFeaturedSection />
+          <PartnerFeaturedSection />
         </div>
       )}
 
@@ -205,7 +204,7 @@ const SeoRentPages = ({ area, properties, type }) => {
         ))}
       </div>
 
-      {/* <PartnerFeaturedSection /> */}
+      <PartnerFeaturedSection />
       {/* INTERNAL LINKS – SAME AREA */}
       <div style={{ marginTop: "3rem" }}>
         <h3 style={{ marginBottom: "0.8rem", fontSize: "15px", fontWeight: "700", color: "#013a17" }}>

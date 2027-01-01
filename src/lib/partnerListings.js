@@ -1,4 +1,4 @@
-const PARTNER_LISTINGS_BASE_URL = "https://zanzipalms.com";
+const PARTNER_LISTINGS_BASE_URL = "https://mayer.co.tz";
 const PARTNER_SOURCE_NAME = new URL(PARTNER_LISTINGS_BASE_URL).hostname.split(".")[0];
 const FALLBACK_IMAGE = "https://images.pexels.com/photos/14667295/pexels-photo-14667295.jpeg";
 
@@ -56,7 +56,7 @@ function getDescription(html, fallback) {
 
 function sanitizeDescription(description) {
   const sourceNamePattern = new RegExp(
-    `\\b${PARTNER_SOURCE_NAME}(?:\\s+real\\s+estate\\s+company)?\\b`,
+    `\\b(?:${PARTNER_SOURCE_NAME}|mayer(?:\\s+&\\s+co\\.?)?|joe\\s+whelan|fiona\\s+la\\s+mendola|kathryn\\s+osygus|abdullah\\s+said|diana\\s+faraji|john\\s+sagawala\\s+komba|sarah\\s+michael\\s+kasimba|catherine\\s+fulgence\\s+komanya|salum\\s+jecha|wyclef\\s+ali|leila\\s+mussa\\s+zakaria)(?:\\s+real\\s+estate\\s+(?:company|zanzibar))?\\b`,
     "gi"
   );
   const contactSentencePattern =
@@ -102,39 +102,79 @@ function formatPrice(offer, pageText, isRent) {
 function getCategory(propertyType, title) {
   const type = `${propertyType || ""} ${title || ""}`.toLowerCase();
 
-  if (/\b(land|plot|beachfront|farmland)\b/.test(type)) return "Land";
+  if (/\b(villa|house|bungalow|residence)\b/.test(type)) return "House";
   if (/\b(hotel|business|commercial)\b/.test(type)) return "Business";
   if (/\b(apartment|condo|condominium)\b/.test(type)) return "Apartment";
+  if (/\b(land|plot|beachfront|farmland)\b/.test(type)) return "Land";
 
   return "House";
 }
 
 function mapListing(listing, sitemapImages, html, slug) {
-  const about = Array.isArray(listing.about) ? listing.about[0] : listing.about || {};
-  const offer = Array.isArray(listing.offers) ? listing.offers[0] : listing.offers || {};
-  const propertyUrl = listing.url || `${PARTNER_LISTINGS_BASE_URL}/properties/${slug}/`;
+  const about = listing ? (Array.isArray(listing.about) ? listing.about[0] : listing.about || {}) : {};
+  const offer = listing ? (Array.isArray(listing.offers) ? listing.offers[0] : listing.offers || {}) : {};
+  const propertyUrl = listing?.url || `${PARTNER_LISTINGS_BASE_URL}/property/${slug}/`;
   const pageText = getTextContent(html);
-  const location = about.address?.addressLocality || "Zanzibar";
+  const title = listing?.name || html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]*>/g, "").trim() || slug.replace(/-/g, " ");
+  const areaCandidates = [
+    "Paje", "Jambiani", "Nungwi", "Kiwengwa", "Michamvi", "Bwejuu",
+    "Makunduchi", "Fumba", "Chwaka", "Stone Town", "Mbweni", "Fukuchani",
+    "Pongwe", "Uroa", "Kendwa", "Dongwe", "Marumbi", "Nyerere", "Matemwe",
+    "Pemba Island", "Chukwani", "Kidoti", "Charawe", "Nyamanzi", "Vuga",
+  ];
+  const titleIndex = pageText.toLowerCase().indexOf(String(title).toLowerCase());
+  const areaSearchWindow = titleIndex >= 0
+    ? pageText.slice(titleIndex, titleIndex + 800)
+    : pageText.slice(0, 800);
+  const areaMatches = areaCandidates
+    .map((area) => ({
+      area,
+      index: areaSearchWindow.search(new RegExp(`\\b${area.replace(/\s+/g, "\\s+")}\\b`, "i")),
+    }))
+    .filter((match) => match.index >= 0)
+    .sort((a, b) => a.index - b.index);
+  const areaMatch = areaMatches[0]?.area;
+  const jsonLocation = about.address?.addressLocality;
+  const invalidJsonLocation = !jsonLocation || /office|mayer|stone town paje/i.test(jsonLocation);
+  const breadcrumbLocation = pageText.match(/([A-Z][a-z]+(?:\s+[A-Z][a-z]+)*),\s*(?:[^,\n]+,\s*)?Zanzibar/i)?.[1];
+  const locationMatch = html.match(/<meta[^>]+(?:property|name)=["'](?:og:locality|place:location:address)["'][^>]+content=["']([^"']+)["']/i);
+  const location = areaMatch || (invalidJsonLocation ? "" : jsonLocation) || locationMatch?.[1] || breadcrumbLocation || "Zanzibar";
   const isRent = /lease|rent/i.test(offer.businessFunction || "") || /\bfor rent\b/i.test(pageText);
-  const images = [...new Set([listing.image, ...sitemapImages].filter(Boolean))];
+  const htmlImages = [...html.matchAll(/<img[^>]+(?:data-src|src)=["']([^"']+)["'][^>]*>/gi)]
+    .map((match) => match[1])
+    .filter((src) => src.includes("/wp-content/uploads/"));
+  const ogImages = [...html.matchAll(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/gi)]
+    .map((match) => match[1]);
+  const images = [...new Set([listing?.image, ...sitemapImages, ...ogImages, ...htmlImages].filter(Boolean))]
+    .map((src) => src.replace(/-\d+x\d+(?=\.(?:jpg|jpeg|png|webp))/i, ""));
   const image = images[0] || FALLBACK_IMAGE;
-  const sizeMatch = pageText.match(/(?:land|floor)\s+area\s+([\d,.]+)\s*m(?:²|2)(?![a-z])/i);
-  const bedrooms = Number(about.numberOfBedrooms) || Number(pageText.match(/(\d+)\s+bedrooms?\b/i)?.[1]) || 0;
-  const bathrooms = Number(about.numberOfBathroomsTotal) || Number(pageText.match(/(\d+)\s+bathrooms?\b/i)?.[1]) || 0;
+  const livingAreaMatch =
+    pageText.match(/([\d,.]+)\s*m(?:²|2)\s*(?:Living area|Built-up area|Floor area)/i) ||
+    pageText.match(/(?:living area|built-up area|floor area)[^\d]{0,20}([\d,.]+)\s*m(?:²|2)/i);
+  const plotAreaMatch = pageText.match(/(?:plot size|land area)[^\d]{0,20}([\d,.]+)\s*m(?:²|2)/i);
+  const sizeMatch = livingAreaMatch || plotAreaMatch;
+  const bedrooms = Number(about.numberOfBedrooms) || Number(pageText.match(/(\d+)\s*bedrooms?\b/i)?.[1]) || 0;
+  const bathrooms = Number(about.numberOfBathroomsTotal) || Number(pageText.match(/(\d+)\s*bathrooms?\b/i)?.[1]) || 0;
+  const priceMatch = pageText.match(/(?:asking\s+)?(?:price|for sale)?\s*\$([\d,]+(?:\.\d+)?)|USD\s*([\d,]+)/i);
+  const price = listing?.offers ? formatPrice(offer, pageText, isRent) : priceMatch ? `$${(priceMatch[1] || priceMatch[2]).replace(/,/g, ",")}` : "Price on Request";
+  const categoryMatch = html.match(/property-type\/([^/"?#]+)[^>]*>([^<]+)/i);
+  const rawCategory = categoryMatch?.[2]?.replace(/<[^>]*>/g, "").trim() || pageText.match(/\b(Villa|Apartment|Land|House|Hotel|Commercial|Development)\b/i)?.[1] || "Property";
+  const descriptionMatch = html.match(/<h3[^>]*>\s*Description\s*<\/h3>([\s\S]*?)(?=<h3|<section|$)/i);
+  const description = sanitizeDescription(descriptionMatch ? getTextContent(descriptionMatch[1]) : getDescription(html, listing?.description));
 
   return {
     id: slug,
-    title: listing.name || slug.replace(/-/g, " "),
+    title,
     url: image,
     imagesArray: images.length > 0 ? images : [FALLBACK_IMAGE],
-    category: getCategory(about["@type"], listing.name),
+    category: getCategory(rawCategory, title),
     Area: location,
     Rent: isRent ? "Rent" : "Sale",
-    price: formatPrice(offer, pageText, isRent),
+    price,
     size: sizeMatch?.[1] || "",
     rooms: bedrooms,
     bathrooms,
-    description: sanitizeDescription(getDescription(html, listing.description)),
+    description,
     externalUrl: propertyUrl,
   };
 }
@@ -147,7 +187,7 @@ async function fetchPropertyPage(url, images, slug) {
 
   const html = await response.text();
   const listing = getListingData(html);
-  return listing ? mapListing(listing, images, html, slug) : null;
+  return mapListing(listing, images, html, slug);
 }
 
 function readSitemapEntries(sitemap) {
@@ -157,7 +197,7 @@ function readSitemapEntries(sitemap) {
       if (!loc) return null;
 
       const url = new URL(decodeXml(loc.trim()), PARTNER_LISTINGS_BASE_URL);
-      if (url.origin !== PARTNER_LISTINGS_BASE_URL || !url.pathname.startsWith("/properties/")) {
+      if (url.origin !== PARTNER_LISTINGS_BASE_URL || !url.pathname.startsWith("/property/")) {
         return null;
       }
 
@@ -189,7 +229,7 @@ async function mapWithConcurrency(items, concurrency, callback) {
 }
 
 export async function getPartnerListings() {
-  const response = await fetch(`${PARTNER_LISTINGS_BASE_URL}/sitemap-properties.xml`, {
+  const response = await fetch(`${PARTNER_LISTINGS_BASE_URL}/mr_property-sitemap.xml`, {
     next: { revalidate: 900 },
   });
   if (!response.ok) {
@@ -221,7 +261,7 @@ export async function getPartnerListings() {
 export async function getPartnerListing(slug) {
   if (!/^[a-z0-9-]+$/i.test(slug)) return null;
 
-  const sitemapResponse = await fetch(`${PARTNER_LISTINGS_BASE_URL}/sitemap-properties.xml`, {
+  const sitemapResponse = await fetch(`${PARTNER_LISTINGS_BASE_URL}/mr_property-sitemap.xml`, {
     next: { revalidate: 900 },
   });
   if (!sitemapResponse.ok) {
@@ -230,7 +270,7 @@ export async function getPartnerListing(slug) {
 
   const sitemapEntry = readSitemapEntries(await sitemapResponse.text())
     .find((entry) => entry.slug === slug);
-  const url = sitemapEntry?.url || `${PARTNER_LISTINGS_BASE_URL}/properties/${slug}/`;
+  const url = sitemapEntry?.url || `${PARTNER_LISTINGS_BASE_URL}/property/${slug}/`;
   const response = await fetch(url, { next: { revalidate: 900 } });
   if (response.status === 404) return null;
   if (!response.ok) {
@@ -238,5 +278,5 @@ export async function getPartnerListing(slug) {
   }
   const html = await response.text();
   const listing = getListingData(html);
-  return listing ? mapListing(listing, sitemapEntry?.images || [], html, slug) : null;
+  return mapListing(listing, sitemapEntry?.images || [], html, slug);
 }

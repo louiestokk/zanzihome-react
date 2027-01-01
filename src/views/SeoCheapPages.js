@@ -5,7 +5,6 @@ import { areas, propertyTypes } from "../utils/seoData";
 import PartnerFeaturedSection from "../components/PartnerFeaturedSection";
 import MatchRequestStepper from "../components/MatchRequestStepper";
 import Abovefooter from "../components/Abovefooter";
-import CoccolagoonFeaturedSection from "../components/CoccolagoonFeaturedSection";
 import { getAreaSeoProfile } from "../utils/areaSeoContent";
 import { BsCompass } from "react-icons/bs";
 
@@ -151,7 +150,7 @@ const SeoCheapPages = ({ area, properties, type }) => {
         {formattedArea === "Pemba" && (
           <div>
             <h2 style={{ padding: "1rem", color: "#013a17" }}>Pemba Property Investments</h2>
-            <CoccolagoonFeaturedSection />
+            <PartnerFeaturedSection />
           </div>
         )}
 
@@ -170,7 +169,7 @@ const SeoCheapPages = ({ area, properties, type }) => {
         </div>
 
         {/* Partner listing slider integration for high exposure */}
-        {/* <PartnerFeaturedSection /> */}
+        <PartnerFeaturedSection />
         {/* Stepper Conversion Element */}
         <div style={{ margin: "3rem 0" }}>
           <MatchRequestStepper />

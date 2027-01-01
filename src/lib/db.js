@@ -29,15 +29,73 @@ function parseFirestoreDocument(doc) {
   return result;
 }
 
+function mapPartnerListingToAd(partnerListing) {
+  const price = String(partnerListing.price || "")
+    .replace(/[^0-9.]/g, "")
+    .replace(/\.(?=.*\.)/g, "");
+  const size = String(partnerListing.size || "").replace(/,/g, "");
+
+  return {
+    adId: `mayer-${partnerListing.id}`,
+    partnerSlug: partnerListing.id,
+    partnerAgency: "Partner Agency",
+    Name: "Partner Agency",
+    Email: "joe@mayer.co.tz",
+    Title: partnerListing.title,
+    Text: partnerListing.description,
+    Price: price || "",
+    Size: size,
+    Rooms: partnerListing.rooms || 0,
+    Bath: partnerListing.bathrooms || 0,
+    Baths: partnerListing.bathrooms || 0,
+    isCompany: true,
+    isPartnerAgency: true,
+    About: "A premium real estate agency in Zanzibar specializing in luxury beachfront villas, plots, and apartments.",
+    Area: partnerListing.Area,
+    category: partnerListing.category,
+    Rent: partnerListing.Rent,
+    Sell: partnerListing.Rent !== "Rent",
+    adType: "RealEstate",
+    paid: true,
+    removed: false,
+    featured: false,
+    startDate: "2026-12-31",
+    url: partnerListing.imagesArray || [partnerListing.url],
+    uri: partnerListing.url,
+    imagesArray: partnerListing.imagesArray || [partnerListing.url],
+    externalUrl: partnerListing.externalUrl,
+  };
+}
+
 export async function getProperties() {
+  let firestoreProperties = [];
   try {
     const url = "https://firestore.googleapis.com/v1/projects/homenet-47307/databases/(default)/documents/newAd?pageSize=300";
     const res = await fetch(url, { next: { revalidate: 30 } }); // Cache for 30 seconds
     if (!res.ok) throw new Error("Firestore REST API response error");
     const data = await res.json();
-    return (data.documents || []).map(parseFirestoreDocument);
+    firestoreProperties = (data.documents || []).map(parseFirestoreDocument);
   } catch (error) {
-    console.error("Error in getProperties REST helper:", error);
-    return [];
+    console.error("Error loading Firestore properties:", error);
   }
+
+  const { getPartnerListings } = await import("./partnerListings");
+  let partnerProperties = [];
+  try {
+    partnerProperties = await getPartnerListings();
+  } catch (partnerError) {
+    console.error("Could not merge Partner Agency listings:", partnerError);
+  }
+
+  const partnerAds = partnerProperties.map(mapPartnerListingToAd);
+  const existingPartnerSlugs = new Set(
+    firestoreProperties
+      .filter((property) => property.partnerSlug)
+      .map((property) => property.partnerSlug)
+  );
+  const newPartnerAds = partnerAds.filter(
+    (property) => !existingPartnerSlugs.has(property.partnerSlug)
+  );
+
+  return [...newPartnerAds, ...firestoreProperties];
 }

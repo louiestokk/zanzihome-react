@@ -8,7 +8,6 @@ import { generateSeoInvestText } from "../utils/generateSeoText";
 import AdBanner from "../components/AdBanner";
 import MatchRequestStepper from "../components/MatchRequestStepper";
 import PartnerFeaturedSection from "../components/PartnerFeaturedSection";
-import CoccolagoonFeaturedSection from "../components/CoccolagoonFeaturedSection";
 
 const SeoInvestPages = ({ area, properties }) => {
 
@@ -143,7 +142,7 @@ const SeoInvestPages = ({ area, properties }) => {
       </div>
       {formattedArea === "Pemba" && <div>
         <h2 style={{padding:'1rem',color:'#013a17'}}>Pemba Property Investments</h2>
- <CoccolagoonFeaturedSection />
+ <PartnerFeaturedSection />
       </div>}
       <AdBanner />
 
@@ -331,7 +330,7 @@ const SeoInvestPages = ({ area, properties }) => {
           </details>
         ))}
       </div>
-      {/* <PartnerFeaturedSection /> */}
+      <PartnerFeaturedSection />
       {/* INTERNAL LINKS – REGIONS */}
       <div style={{ marginTop: "3rem" }}>
         <h3 style={{ marginBottom: "0.8rem", fontSize: "15px", fontWeight: "700", color: "#013a17" }}>

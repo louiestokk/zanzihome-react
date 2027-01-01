@@ -1,7 +1,6 @@
 import React from "react";
 import Link from "next/link";
 import AreaPropertiesPage from "../../../../views/AreaPropertiesPage";
-import CoccolagoonFeaturedSection from "../../../../components/CoccolagoonFeaturedSection";
 import MatchRequestStepper from "../../../../components/MatchRequestStepper";
 import PartnerFeaturedSection from "../../../../components/PartnerFeaturedSection";
 import { getProperties } from "../../../../lib/db";
@@ -189,7 +188,7 @@ export default async function AreaPropertiesPageRoute({ params }) {
 {formattedAreaName === "Pemba" && (
   <div>
     <h2 style={{ padding: "1rem", color: "#013a17" }}>Pemba Property Investments</h2>
-    <CoccolagoonFeaturedSection />
+    <PartnerFeaturedSection />
   </div>
 )}
 */}

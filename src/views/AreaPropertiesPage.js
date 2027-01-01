@@ -137,17 +137,21 @@ const AreaPropertiesPage = ({ areaName, initialProperties }) => {
                     imagesArray,
                     top3,
                     rocket3,
+                    partnerSlug,
                   } = obj;
 
                   const imageUrl = uri || imagesArray?.[0] || "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&h=250";
                   const catDisplay = category === "Hand" ? "Land" : category;
                   const isRent = Rent === "Rent";
+                  const detailUrl = partnerSlug
+                    ? `/partners/zanzihome-partner-agency/property/${partnerSlug}`
+                    : `/propertys/property/${adId}`;
 
                   return (
                     <div key={adId || i} className="property-card">
                       {/* Image block */}
                       <div className="card-img-container">
-                        <Link href={`/propertys/property/${adId}`}>
+                        <Link href={detailUrl}>
                           <img
                             src={imageUrl}
                             alt={`Property in ${Area}, Zanzibar`}
@@ -173,7 +177,7 @@ const AreaPropertiesPage = ({ areaName, initialProperties }) => {
                       <div className="card-body">
                         <div>
                           <div className="card-title-row">
-                            <Link href={`/propertys/property/${adId}`} style={{ textDecoration: "none" }}>
+                            <Link href={detailUrl} style={{ textDecoration: "none" }}>
                               <h3 className="card-title">
                                 {Title || `${catDisplay} in ${Area}`}
                               </h3>
@@ -211,10 +215,10 @@ const AreaPropertiesPage = ({ areaName, initialProperties }) => {
 
                         {/* Action buttons */}
                         <div className="card-actions">
-                          <Link href={`/propertys/property/${adId}`}>
+                          <Link href={detailUrl}>
                             <button className="card-btn-primary">Contact</button>
                           </Link>
-                          <Link href={`/propertys/property/${adId}`}>
+                          <Link href={detailUrl}>
                             <button className="card-btn-secondary">Details</button>
                           </Link>
                         </div>

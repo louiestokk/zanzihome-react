@@ -90,7 +90,7 @@ export default async function PartnerAgencyDetailsPageRoute({ params }) {
           url: canonical,
           priceCurrency: "USD",
           availability: "https://schema.org/InStock",
-          seller: { "@type": "RealEstateAgent", name: "ZanziHome Partner Agency" },
+          seller: { "@type": "RealEstateAgent", name: "Partner Agency" },
           ...(price ? { price } : {}),
         },
       },

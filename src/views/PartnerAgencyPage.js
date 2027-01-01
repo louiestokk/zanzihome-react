@@ -75,11 +75,11 @@ const PartnerAgencyPage = () => {
         <div className="partner-breadcrumbs">
           <Link href="/">Home</Link>
           <span>/</span>
-          <span>ZanziHome Partner Agency</span>
+          <span>Partner Agency</span>
         </div>
-        <h1 className="partner-page-hero-title">ZanziHome Partner Agency Listings</h1>
+        <h1 className="partner-page-hero-title">Partner Agency Listings</h1>
         <p className="partner-page-hero-subtitle">
-          Explore the ZanziHome Partner Agency collection of premium villas, apartments, beachfront plots, and commercial projects across the island.
+          Explore our Partner Agency collection of premium villas, apartments, beachfront plots, and commercial projects across Zanzibar.
         </p>
       </section>
 
@@ -190,7 +190,7 @@ const PartnerAgencyPage = () => {
                     alt={prop.title}
                     className="prop-img"
                   />
-                  <div className="prop-badge-partner">ZanziHome Partner Agency</div>
+                  <div className="prop-badge-partner">Partner Agency</div>
                   <div className="prop-badge-transaction">
                     {prop.Rent === "Rent" ? "For Rent" : "For Sale"}
                   </div>
@@ -234,6 +234,66 @@ const PartnerAgencyPage = () => {
         )}
       </div>
       */}
+
+      <div className="grid-container" id="properties">
+        {loading ? (
+          <div className="cards-grid">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="skeleton-card">
+                <div className="skeleton-img" />
+                <div className="skeleton-body">
+                  <div className="skeleton-bar" style={{ width: "40%" }} />
+                  <div className="skeleton-bar" style={{ width: "90%" }} />
+                  <div className="skeleton-bar" style={{ width: "60%" }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div style={{ textAlign: "center", padding: "40px", color: "#b91c1c" }}>
+            Failed to load Partner Agency properties. Please try again later.
+          </div>
+        ) : filteredProperties.length === 0 ? (
+          <div style={{ textAlign: "center", padding: "40px", color: "#6b7280" }}>
+            No properties found matching your filters.
+          </div>
+        ) : (
+          <div className="cards-grid">
+            {filteredProperties.map((prop) => (
+              <Link
+                key={prop.id}
+                href={`/partners/zanzihome-partner-agency/property/${prop.id}`}
+                className="prop-card"
+              >
+                <div className="prop-img-wrapper">
+                  <img loading="lazy" src={prop.url} alt={prop.title} className="prop-img" />
+                  <div className="prop-badge-partner">Partner Agency</div>
+                  <div className="prop-badge-transaction">
+                    {prop.Rent === "Rent" ? "For Rent" : "For Sale"}
+                  </div>
+                </div>
+                <div className="prop-card-body">
+                  <div className="prop-card-header">
+                    <span className="prop-category-tag">{prop.category}</span>
+                  </div>
+                  <h3 className="prop-title">{prop.title}</h3>
+                  <div className="prop-price-row">
+                    <span className="prop-price">{prop.price}</span>
+                  </div>
+                  <div className="prop-specs">
+                    <div className="prop-spec-item">
+                      <BiMap style={{ color: "#013a17", fontSize: "16px" }} />
+                      <span>{prop.Area}</span>
+                    </div>
+                    {prop.size && <div className="prop-spec-item" style={{ marginLeft: "auto" }}><span>{prop.size} m²</span></div>}
+                    {prop.rooms > 0 && <div className="prop-spec-item"><span>{prop.rooms} Beds</span></div>}
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div style={{ maxWidth: "1200px", margin: "2rem auto" }}>
         <MatchRequestStepper />

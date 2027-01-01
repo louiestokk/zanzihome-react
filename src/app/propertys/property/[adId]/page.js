@@ -1,10 +1,15 @@
 import React from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import SingelFirebaseObject from "../../../../components/SingelFirebaseObject";
 import { db } from "../../../../firebase";
 import { collection, query, where, getDocs } from "firebase/firestore";
+import { getPartnerListing } from "../../../../lib/partnerListings";
 
 async function getAdDetails(adId) {
+  if (String(adId).startsWith("mayer-")) {
+    return getPartnerListing(String(adId).replace(/^mayer-/, ""));
+  }
+
   try {
     const adsRef = collection(db, "newAd");
     
@@ -37,10 +42,16 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  const title = `${ad.Title || "Property"} in ${ad.Area || "Zanzibar"} | Real Estate ${ad.Area || "Zanzibar"}`;
-  const description = `Looking for ${ad.category?.toLowerCase() || "property"} in ${ad.Area || "Zanzibar"}? Explore ${ad.Title} with ${ad.Rooms || 0} rooms, ${ad.Size || 0} m², priced at $${ad.Price || ad.price || 0}. View photos, map location, and contact brokers.`;
+  const propertyTitle = ad.Title || ad.title || "Property";
+  const area = ad.Area || "Zanzibar";
+  const category = ad.category || "property";
+  const rooms = ad.Rooms || ad.rooms || 0;
+  const size = ad.Size || ad.size || 0;
+  const price = ad.Price || ad.price || "Price on Request";
+  const title = `${propertyTitle} in ${area} | Real Estate ${area}`;
+  const description = `Looking for ${category.toLowerCase()} in ${area}? Explore ${propertyTitle} with ${rooms} rooms, ${size} m², priced at ${price}. View photos and contact us.`;
   const canonical = `https://www.zanzihome.com/propertys/property/${adId}`;
-  const image = ad.uri || (ad.url && ad.url[0]) || "https://images.pexels.com/photos/14667295/pexels-photo-14667295.jpeg";
+  const image = ad.uri || ad.url || (ad.imagesArray && ad.imagesArray[0]) || "https://images.pexels.com/photos/14667295/pexels-photo-14667295.jpeg";
 
   return {
     title,
@@ -70,6 +81,9 @@ export async function generateMetadata({ params }) {
 
 export default async function SingelFirebaseObjectPageRoute({ params }) {
   const { adId } = params;
+  if (String(adId).startsWith("mayer-")) {
+    redirect(`/partners/zanzihome-partner-agency/property/${String(adId).replace(/^mayer-/, "")}`);
+  }
   const ad = await getAdDetails(adId);
   if (!ad) notFound();
   return <SingelFirebaseObject adId={adId} />;

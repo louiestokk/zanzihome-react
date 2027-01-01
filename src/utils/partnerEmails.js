@@ -4,13 +4,11 @@
  * will receive the "✓ Partner" badge on the platform.
  */
 export const partnerEmails = [
-  "dana@coccolagoon.com"
-  // Add other partner emails here
 ];
 
-export const PARTNER_AGENCY_NAME = "ZanziHome Partner Agency";
+export const PARTNER_AGENCY_NAME = "Partner Agency";
 
-const PARTNER_AGENCY_EMAIL_DOMAIN = "zanzipalms.com";
+const PARTNER_AGENCY_EMAIL_DOMAIN = "mayer.co.tz";
 const PARTNER_AGENCY_SOURCE_NAME = PARTNER_AGENCY_EMAIL_DOMAIN.split(".")[0];
 
 export function isPartnerAgencyContact(companyName, companyEmail) {

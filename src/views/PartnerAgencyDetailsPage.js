@@ -78,7 +78,7 @@ const PartnerAgencyDetailsPage = () => {
       <div className="property-main-header">
         <div className="header-title-box">
           <span className="property-badge">
-            ZanziHome Partner Agency • {property.Rent === "Rent" ? "For Rent" : "For Sale"}
+            Partner Agency • {property.Rent === "Rent" ? "For Rent" : "For Sale"}
           </span>
           <h1 className="property-main-title">{property.title}</h1>
           <p className="property-main-location">
@@ -164,8 +164,8 @@ const PartnerAgencyDetailsPage = () => {
           <CompanyLeadForm
             listingTitle={property.title}
             listingId={property.id}
-            companyName="ZanziHome Partner Agency"
-            companyEmail=""
+            companyName="Partner Agency"
+            companyEmail="joe@mayer.co.tz"
             isCompany={true}
             about="A premium real estate agency in Zanzibar specializing in luxury beachfront villas, plots, and apartments."
           />

@@ -134,7 +134,11 @@ const LatestListingsSection = ({ title, subtitle, category, initialProperties })
             <div
               key={item.id || index}
               className="latest-card"
-              onClick={() => router.push(`/propertys/property/${item.adId}`)}
+              onClick={() => router.push(
+                item.partnerSlug
+                  ? `/partners/zanzihome-partner-agency/property/${item.partnerSlug}`
+                  : `/propertys/property/${item.adId}`
+              )}
             >
               <div className="latest-img-wrapper">
                 <img

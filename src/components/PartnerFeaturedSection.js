@@ -72,9 +72,9 @@ const PartnerFeaturedSection = () => {
       <div className="popular-header">
         <div className="popular-title-container">
           <span className="partner-badge" style={{ display: "inline-block", marginBottom: "8px" }}>Partner Agent</span>
-          <h2 className="popular-title">ZanziHome Partner Agency Properties</h2>
+          <h2 className="popular-title">Partner Agency Properties</h2>
           <p className="popular-subtitle">
-            Luxury properties from our verified partner <strong>ZanziHome Partner Agency</strong>
+            Luxury properties from our verified <strong>Partner Agency</strong>
           </p>
         </div>
 
@@ -141,15 +141,15 @@ const PartnerFeaturedSection = () => {
                 <img
                   loading="lazy"
                   src={tour.url}
-                  alt={`${tour.title} ZanziHome Partner Agency`}
-                  title={`${tour.title} ZanziHome Partner Agency`}
+                  alt={`${tour.title} Partner Agency`}
+                  title={`${tour.title} Partner Agency`}
                   className="popular-img"
                 />
 
                 {/* Badges */}
                 <div className="popular-badge-container">
                   <span className="popular-badge-featured" style={{ background: "rgba(1, 58, 23, 0.85)", color: "#fff" }}>
-                    ZanziHome Partner Agency
+                    Partner Agency
                   </span>
                   <span className="popular-badge-featured" style={{ background: "#FFD700", color: "#000" }}>
                     {tour.Rent === "Rent" ? "For Rent" : "For Sale"}

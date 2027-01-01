@@ -97,18 +97,22 @@ const Objects = ({ initialProperties }) => {
             uri,
             imagesArray,
             top3,
-            rocket3
+            rocket3,
+            partnerSlug
           } = obj;
 
           const imageUrl = uri || imagesArray?.[0];
           const description = typeof Text === "string" ? Text.trim() : "";
+          const detailUrl = partnerSlug
+            ? `/partners/zanzihome-partner-agency/property/${partnerSlug}`
+            : `/propertys/property/${adId}`;
 
           return (
             <div key={index} className="object-card">
               
               {/* IMAGE & BADGES */}
               <div className="object-img-wrapper">
-                <Link href={`/propertys/property/${adId}`}>
+                <Link href={detailUrl}>
                   <img
                     src={imageUrl}
                     alt={Title ? `${Title} - property in ${Area}, Zanzibar` : `Property in ${Area}, Zanzibar`}
@@ -204,10 +208,10 @@ const Objects = ({ initialProperties }) => {
 
                 {/* Action buttons */}
                 <div className="object-buttons">
-                  <Link href={`/propertys/property/${adId}`} style={{ flex: 1, textDecoration: "none" }}>
+                  <Link href={detailUrl} style={{ flex: 1, textDecoration: "none" }}>
                     <button className="btn-contact">Contact</button>
                   </Link>
-                  <Link href={`/propertys/property/${adId}`} style={{ flex: 1, textDecoration: "none" }}>
+                  <Link href={detailUrl} style={{ flex: 1, textDecoration: "none" }}>
                     <button className="btn-info">Details</button>
                   </Link>
                 </div>

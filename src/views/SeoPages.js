@@ -7,7 +7,6 @@ import { areas, propertyTypes } from "../utils/seoData";
 import { generateSeoText, normalizePropertyType } from "../utils/generateSeoText";
 import AdBanner from "../components/AdBanner";
 import PartnerFeaturedSection from "../components/PartnerFeaturedSection";
-import CoccolagoonFeaturedSection from "../components/CoccolagoonFeaturedSection";
 
 const SeoPage = ({ area, properties, type }) => {
 
@@ -163,7 +162,7 @@ const SeoPage = ({ area, properties, type }) => {
       {formattedArea === "Pemba" && (
         <div>
           <h2 style={{ padding: "1rem", color: "#013a17" }}>Pemba Property Investments</h2>
-          <CoccolagoonFeaturedSection />
+          <PartnerFeaturedSection />
         </div>
       )}
 
@@ -509,7 +508,7 @@ const SeoPage = ({ area, properties, type }) => {
     one of the most promising emerging markets for real estate in East Africa.
   </p>
 </div>
-        {/* <PartnerFeaturedSection /> */}
+        <PartnerFeaturedSection />
       <div style={{ margin: "2rem 0",padding:'1rem',textAlign:'center',maxWidth:'1000px' }}>
         <h2 className="best-airmax-text">Trusted by Our Clients</h2>
         <p style={{lineHeight:'26px',marginTop:'0.5rem'}}>

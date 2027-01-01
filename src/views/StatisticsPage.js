@@ -1623,7 +1623,7 @@ const StatisticsPage = () => {
             
             <div className="sync-badge-demo">
               <FaCertificate style={{ color: "#d97706" }} />
-              <span>Live Example: ZanziHome Partner Agency Page</span>
+              <span>Live Example: Partner Agency Page</span>
             </div>
             <Link 
               href="/partners/zanzihome-partner-agency"
@@ -1748,7 +1748,7 @@ const StatisticsPage = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. ZanziHome Partner Agency"
+                  placeholder="e.g. Partner Agency"
                   value={agency}
                   onChange={(e) => setAgency(e.target.value)}
                   className="form-input"

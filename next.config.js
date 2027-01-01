@@ -10,6 +10,7 @@ const nextConfig = {
   },
   images: {
     domains: [
+    'mayer.co.tz',
       'lh3.googleusercontent.com',
       'i.ibb.co',
       'imgbb.com',
@@ -37,6 +38,11 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      {
+        source: '/partners/coccolagoon/:path*',
+        destination: '/partners/zanzihome-partner-agency',
+        permanent: true,
+      },
       {
         source: '/admin-dashboard',
         destination: '/admin-dashboard_user_admin_dash',

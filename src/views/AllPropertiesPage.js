@@ -12,7 +12,6 @@ import Abovefooter from "../components/Abovefooter";
 import AdBanner from "../components/AdBanner";
 import MatchRequestStepper from "../components/MatchRequestStepper";
 import PartnerFeaturedSection from "../components/PartnerFeaturedSection";
-import CoccolagoonFeaturedSection from "../components/CoccolagoonFeaturedSection";
 import { setFirestoreData, setFilteredData, getRawFirestoreData } from "../redux-toolkit/firebaseDataSlice";
 import { useDispatch, useSelector } from "react-redux";
 import { villages } from "../utils/data";
@@ -255,7 +254,7 @@ const AllPropertiesPage = ({ initialProperties, searchParams = {} }) => {
 
       {/* PROPERTIES GRID OBJECTS */}
       <Objects initialProperties={filteredProperties} />
-      {/* <PartnerFeaturedSection /> */}
+      <PartnerFeaturedSection />
       {/* BOOST CTA MID-LIST */}
   
 
