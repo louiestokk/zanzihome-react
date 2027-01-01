@@ -1,4 +1,6 @@
 /** @type {import('next').NextConfig} */
+const path = require("path");
+
 const nextConfig = {
   reactStrictMode: false,
   compiler: {
@@ -33,6 +35,12 @@ const nextConfig = {
   webpack: (config, { dev }) => {
     if (dev) {
       config.cache = false;
+    } else {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        [path.resolve(__dirname, "src/views/AdminDashBoard.js")]: false,
+        [path.resolve(__dirname, "src/views/AdminLogin.js")]: false,
+      };
     }
     return config;
   },
