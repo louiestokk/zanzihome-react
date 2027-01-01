@@ -161,11 +161,6 @@ const AdminDashBoard = () => {
               imagesArray: listing.imagesArray || [listing.url]
             }));
 
-          await Promise.all(
-            partnerAds.map((ad) =>
-              setDoc(doc(db, "newAd", `partner-${ad.partnerSlug}`), ad, { merge: true })
-            )
-          );
         }
       }
 
@@ -173,7 +168,27 @@ const AdminDashBoard = () => {
       const firestoreData = querySnapshot.docs.map((docSnap) => ({
         ...docSnap.data(),
         id: docSnap.id
-      }));
+      })).filter((ad) => !(ad.partnerSlug && ad.removed === true));
+
+      const removedPartnerSlugs = new Set(
+        querySnapshot.docs
+          .map((docSnap) => docSnap.data())
+          .filter((ad) => ad.partnerSlug && ad.removed === true)
+          .map((ad) => ad.partnerSlug)
+      );
+
+      await Promise.all(
+        partnerAds
+          .filter((ad) => !removedPartnerSlugs.has(ad.partnerSlug))
+          .map((ad) => {
+            const { removed, ...partnerData } = ad;
+            return setDoc(
+              doc(db, "newAd", `partner-${ad.partnerSlug}`),
+              partnerData,
+              { merge: true }
+            );
+          })
+      );
       setFirestoreDataState(firestoreData);
       dispatch(setFirestoreData(firestoreData));
       setErrorMessage("");
@@ -418,11 +433,18 @@ const AdminDashBoard = () => {
     ) {
       try {
         const deletedAd = firestoreData.find((ad) => ad.id === adDocId);
-        if (deletedAd?.partnerSlug) {
-          rememberDeletedPartnerSlug(deletedAd.partnerSlug);
+        const partnerSlug = deletedAd?.partnerSlug ||
+          (String(deletedAd?.adId || "").startsWith("mayer-")
+            ? String(deletedAd.adId).replace(/^mayer-/, "")
+            : "");
+        if (partnerSlug) {
+          rememberDeletedPartnerSlug(partnerSlug);
+          const docRef = doc(db, "newAd", adDocId);
+          await updateDoc(docRef, { removed: true });
+        } else {
+          const docRef = doc(db, "newAd", adDocId);
+          await deleteDoc(docRef);
         }
-        const docRef = doc(db, "newAd", adDocId);
-        await deleteDoc(docRef);
         fetchFirestoreData();
       } catch (err) {
         console.error(err);

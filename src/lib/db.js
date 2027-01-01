@@ -79,7 +79,7 @@ export async function getProperties() {
     console.error("Error loading Firestore properties:", error);
   }
 
-  const { getPartnerListings } = await import("./partnerListings");
+  const { getHiddenPartnerSlugs, getPartnerListings } = await import("./partnerListings");
   let partnerProperties = [];
   try {
     partnerProperties = await getPartnerListings();
@@ -87,7 +87,14 @@ export async function getProperties() {
     console.error("Could not merge Partner Agency listings:", partnerError);
   }
 
-  const partnerAds = partnerProperties.map(mapPartnerListingToAd);
+  firestoreProperties = firestoreProperties.filter(
+    (property) => !(property.partnerSlug && property.removed === true)
+  );
+
+  const hiddenPartnerSlugs = await getHiddenPartnerSlugs();
+  const partnerAds = partnerProperties
+    .filter((property) => !hiddenPartnerSlugs.has(property.id))
+    .map(mapPartnerListingToAd);
   const existingPartnerSlugs = new Set(
     firestoreProperties
       .filter((property) => property.partnerSlug)

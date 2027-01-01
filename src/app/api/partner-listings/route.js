@@ -1,11 +1,12 @@
-import { getPartnerListings } from "../../../lib/partnerListings";
+import { getHiddenPartnerSlugs, getPartnerListings } from "../../../lib/partnerListings";
 
-export const revalidate = 900;
+export const revalidate = 30;
 
 export async function GET() {
   try {
     const properties = await getPartnerListings();
-    return Response.json(properties);
+    const hiddenSlugs = await getHiddenPartnerSlugs();
+    return Response.json(properties.filter((property) => !hiddenSlugs.has(property.id)));
   } catch (error) {
     console.error("Error fetching partner listings:", error);
     return Response.json(

@@ -2,6 +2,37 @@ const PARTNER_LISTINGS_BASE_URL = "https://mayer.co.tz";
 const PARTNER_SOURCE_NAME = new URL(PARTNER_LISTINGS_BASE_URL).hostname.split(".")[0];
 const FALLBACK_IMAGE = "https://images.pexels.com/photos/14667295/pexels-photo-14667295.jpeg";
 
+export async function getHiddenPartnerSlugs() {
+  try {
+    const response = await fetch(
+      "https://firestore.googleapis.com/v1/projects/homenet-47307/databases/(default)/documents/newAd?pageSize=300",
+      { next: { revalidate: 30 } }
+    );
+    if (!response.ok) return new Set();
+
+    const data = await response.json();
+    return new Set(
+      (data.documents || [])
+        .filter((document) => {
+          const fields = document.fields || {};
+          return (
+            fields.removed?.booleanValue === true &&
+            (fields.partnerSlug?.stringValue || fields.adId?.stringValue)
+          );
+        })
+        .map((document) => {
+          const fields = document.fields || {};
+          return String(fields.partnerSlug?.stringValue || fields.adId?.stringValue || "")
+            .replace(/^mayer-/, "");
+        })
+        .filter(Boolean)
+    );
+  } catch (error) {
+    console.error("Could not load hidden partner listings:", error);
+    return new Set();
+  }
+}
+
 function decodeXml(value) {
   return value
     .replace(/&amp;/g, "&")
