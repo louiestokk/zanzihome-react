@@ -98,13 +98,75 @@ const AdminDashBoard = () => {
   const fetchFirestoreData = async () => {
     setLoading(true);
     try {
-      const querySnapshot = await getDocs(collection(db, "newAd"));
-      const newData = querySnapshot.docs.map((doc) => ({
+      const [querySnapshot, partnerResponse] = await Promise.all([
+        getDocs(collection(db, "newAd")),
+        fetch("/api/partner-listings").catch((error) => {
+          console.error("Error fetching partner listings:", error);
+          return null;
+        })
+      ]);
+
+      const firestoreData = querySnapshot.docs.map((doc) => ({
         ...doc.data(),
         id: doc.id
       }));
-      setFirestoreDataState(newData);
-      dispatch(setFirestoreData(newData));
+
+      let partnerAds = [];
+      if (partnerResponse?.ok) {
+        const partnerListings = await partnerResponse.json();
+        if (Array.isArray(partnerListings)) {
+          partnerAds = partnerListings.map((listing) => ({
+            id: `partner-${listing.id}`,
+            adId: `mayer-${listing.id}`,
+            partnerSlug: listing.id,
+            partnerAgency: "Partner Agency",
+            isPartnerAgency: true,
+            Name: "Partner Agency",
+            Email: "joe@mayer.co.tz",
+            Title: listing.title,
+            Text: listing.description,
+            Price: listing.price || "",
+            price: listing.price || "",
+            Size: listing.size || "",
+            Rooms: listing.rooms || 0,
+            Bath: listing.bathrooms || 0,
+            Baths: listing.bathrooms || 0,
+            isCompany: true,
+            About: "A premium real estate agency in Zanzibar.",
+            Area: listing.Area,
+            category: listing.category,
+            Rent: listing.Rent,
+            Sell: listing.Rent !== "Rent",
+            adType: "RealEstate",
+            paid: true,
+            removed: false,
+            externalUrl: listing.externalUrl,
+            url: listing.imagesArray || [listing.url],
+            uri: listing.url,
+            imagesArray: listing.imagesArray || [listing.url]
+          }));
+        }
+      }
+
+      const existingPartnerSlugs = new Set(
+        firestoreData
+          .filter((ad) => ad.partnerSlug)
+          .map((ad) => ad.partnerSlug)
+      );
+      const existingPartnerIds = new Set(
+        firestoreData
+          .map((ad) => String(ad.adId || ad.partnerSlug || "").replace(/^mayer-/, ""))
+          .filter(Boolean)
+      );
+      const newPartnerAds = partnerAds.filter(
+        (ad) =>
+          !existingPartnerSlugs.has(ad.partnerSlug) &&
+          !existingPartnerIds.has(ad.partnerSlug)
+      );
+      const mergedData = [...firestoreData, ...newPartnerAds];
+
+      setFirestoreDataState(mergedData);
+      dispatch(setFirestoreData(mergedData));
       setErrorMessage("");
     } catch (error) {
       console.error("Error fetching admin data:", error);
@@ -164,6 +226,7 @@ const AdminDashBoard = () => {
 
   // Toggle paid status quickly
   const handleTogglePaid = async (adDocId, currentPaid) => {
+    if (String(adDocId).startsWith("partner-")) return;
     try {
       const docRef = doc(db, "newAd", adDocId);
       await updateDoc(docRef, { paid: !currentPaid });
@@ -176,6 +239,7 @@ const AdminDashBoard = () => {
 
   // Toggle removed status quickly
   const handleToggleRemoved = async (adDocId, currentRemoved) => {
+    if (String(adDocId).startsWith("partner-")) return;
     try {
       const docRef = doc(db, "newAd", adDocId);
       await updateDoc(docRef, { removed: !currentRemoved });
@@ -188,6 +252,7 @@ const AdminDashBoard = () => {
 
   // Open Edit Modal
   const openEditModal = (ad) => {
+    if (String(ad.id).startsWith("partner-")) return;
     setEditingAd(ad);
     const isRent = ad.Rent === "Rent" || ad.Rent === true;
     setEditFormData({
@@ -340,6 +405,7 @@ const AdminDashBoard = () => {
 
   // Permanent Delete
   const handlePermanentDelete = async (adDocId) => {
+    if (String(adDocId).startsWith("partner-")) return;
     if (
       window.confirm(
         "Are you sure you want to PERMANENTLY delete this listing from Firestore? This action cannot be undone."
@@ -425,7 +491,7 @@ const AdminDashBoard = () => {
   // Category counts (Properties only)
   const houseCount = realEstateAds.filter((el) => el.category === "House").length;
   const apartmentCount = realEstateAds.filter((el) => el.category === "Apartment").length;
-  const plotCount = realEstateAds.filter((el) => el.category === "Hand").length;
+  const plotCount = realEstateAds.filter((el) => el.category === "Hand" || el.category === "Land").length;
   const businessCount = realEstateAds.filter((el) => el.category === "Business").length;
   const totalProperties = houseCount + apartmentCount + plotCount + businessCount || 1;
 
@@ -769,6 +835,7 @@ const AdminDashBoard = () => {
                     <option value="House">Houses/Villas</option>
                     <option value="Apartment">Apartments</option>
                     <option value="Hand">Plots/Land</option>
+                    <option value="Land">Partner Land</option>
                     <option value="Business">Businesses</option>
                     <option value="Car">Cars</option>
                     <option value="Motorcycle">Motorcycles</option>
@@ -827,6 +894,13 @@ const AdminDashBoard = () => {
                         }
 
                         const adPrice = ad.price || ad.Price || "0";
+                        const isPartnerListing = ad.isPartnerAgency || ad.partnerSlug;
+                        const isReadOnlyPartnerFeed = String(ad.id).startsWith("partner-");
+                        const displayedPrice = adPrice && adPrice.toString().startsWith("$")
+                          ? adPrice
+                          : Number(adPrice) > 0
+                            ? `$${Number(adPrice).toLocaleString()}`
+                            : adPrice || "Price on Request";
 
                         return (
                           <tr key={ad.id}>
@@ -836,10 +910,13 @@ const AdminDashBoard = () => {
                             <td style={{ fontWeight: "700" }}>{ad.adId || "N/A"}</td>
                             <td style={{ fontWeight: "600", maxWidth: "160px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                               {ad.Title || "No Title"}
+                              {isPartnerListing && (
+                                <div style={{ color: "#b45309", fontSize: "10px", marginTop: "3px" }}>Partner Agency</div>
+                              )}
                             </td>
                             <td>{ad.Area || "N/A"}</td>
                             <td style={{ fontWeight: "700" }}>
-                              {adPrice.toString().startsWith("$") ? adPrice : `$${Number(adPrice).toLocaleString()}`}
+                              {displayedPrice}
                             </td>
                             <td>
                               <div style={{ fontWeight: "600", fontSize: "12.5px" }}>{ad.Name || "Private Seller"}</div>
@@ -848,9 +925,9 @@ const AdminDashBoard = () => {
                             <td>
                               <span
                                 className={`status-badge ${ad.paid ? "paid" : "unpaid"}`}
-                                style={{ cursor: "pointer" }}
+                                style={{ cursor: isReadOnlyPartnerFeed ? "default" : "pointer" }}
                                 onClick={() => handleTogglePaid(ad.id, ad.paid)}
-                                title="Click to toggle Payment status"
+                                title={isReadOnlyPartnerFeed ? "Managed by partner feed" : "Click to toggle Payment status"}
                               >
                                 {ad.paid ? "Paid" : "Unpaid"}
                               </span>
@@ -858,28 +935,44 @@ const AdminDashBoard = () => {
                             <td>
                               <span
                                 className={`status-badge ${ad.removed ? "removed" : "paid"}`}
-                                style={{ cursor: "pointer", background: ad.removed ? "#fee2e2" : "#e0f2fe", color: ad.removed ? "#991b1b" : "#0369a1" }}
+                                style={{ cursor: isReadOnlyPartnerFeed ? "default" : "pointer", background: ad.removed ? "#fee2e2" : "#e0f2fe", color: ad.removed ? "#991b1b" : "#0369a1" }}
                                 onClick={() => handleToggleRemoved(ad.id, ad.removed)}
-                                title="Click to toggle Visibility status"
+                                title={isReadOnlyPartnerFeed ? "Managed by partner feed" : "Click to toggle Visibility status"}
                               >
                                 {ad.removed ? "Hidden" : "Live"}
                               </span>
                             </td>
                             <td style={{ textAlign: "right" }}>
-                              <button
-                                className="action-btn-circle edit"
-                                onClick={() => openEditModal(ad)}
-                                title="Edit ad details"
-                              >
-                                <FiEdit2 />
-                              </button>
-                              <button
-                                className="action-btn-circle delete"
-                                onClick={() => handlePermanentDelete(ad.id)}
-                                title="Permanently delete from database"
-                              >
-                                <FiTrash2 />
-                              </button>
+                              {isReadOnlyPartnerFeed ? (
+                                ad.externalUrl && (
+                                  <a
+                                    className="action-btn-circle edit"
+                                    href={ad.externalUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="Open partner listing"
+                                  >
+                                    <FiLink />
+                                  </a>
+                                )
+                              ) : (
+                                <>
+                                  <button
+                                    className="action-btn-circle edit"
+                                    onClick={() => openEditModal(ad)}
+                                    title="Edit ad details"
+                                  >
+                                    <FiEdit2 />
+                                  </button>
+                                  <button
+                                    className="action-btn-circle delete"
+                                    onClick={() => handlePermanentDelete(ad.id)}
+                                    title="Permanently delete from database"
+                                  >
+                                    <FiTrash2 />
+                                  </button>
+                                </>
+                              )}
                             </td>
                           </tr>
                         );
