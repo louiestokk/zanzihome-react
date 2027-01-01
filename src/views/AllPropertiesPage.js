@@ -192,64 +192,8 @@ const AllPropertiesPage = ({ initialProperties, searchParams = {} }) => {
       </div>
 
       {/* FEATURED PROPERTIES SECTION */}
-      <div style={{ marginTop: "30px" }}>
-        <Popular
-          title={"Featured Properties in Zanzibar"}
-          images={[
-                {
-              url: "https://firebasestorage.googleapis.com/v0/b/homenet-47307.appspot.com/o/files%2F1796199045837_IMG_4606.jpeg?alt=media&token=be002ecc-e593-4740-8d59-514895471a90",
-              imgText: "Prime Beachside Plot - Most Popular Area in Paje",
-              adId: Number(418878238),
-              type: "Plot",
-              price: "$120,000",
-              size: "450",
-              rooms:'12'
-            },
-                 {
-              url: "https://firebasestorage.googleapis.com/v0/b/homenet-47307.appspot.com/o/files%2F1788375016732_restaurant-for-sale-paje-zanzibar.png?alt=media&token=1d9d45ac-b546-42eb-a09e-57b4ba735338",
-              imgText: "Established Fast-Food Restaurant for Sale in Prime Paje Location",
-              adId: Number(621136943),
-              type: "Business",
-              price: "from $35,000",
-              size: "50",
-              rooms:'2'
-            },
-            {
-              url: "https://firebasestorage.googleapis.com/v0/b/homenet-47307.appspot.com/o/files%2FIMG_3080.jpeg?alt=media&token=49589f26-6b0a-4736-98c6-396dc681dc9d",
-              imgText: "Central Apartment Paje",
-              adId: Number(498610417),
-              type: "Apartment",
-              price: "$550/month",
-              size: "55",
-              rooms: 2
-            },
-            {
-              url: "https://firebasestorage.googleapis.com/v0/b/homenet-47307.appspot.com/o/files%2F44E71F23-2098-4D81-B2E4-116345638B9E.jpeg?alt=media&token=7714cb00-23b7-4f23-bdb1-98bcef7ecf53",
-              imgText: "Beachfront plot for sale in Zanzibar",
-              adId: Number(624688142),
-              type: "Plot",
-              price: "$120,000",
-              size: "1200"
-            },
-            {
-              url: "https://firebasestorage.googleapis.com/v0/b/homenet-47307.appspot.com/o/files%2Fmichamvi.jpg?alt=media&token=5d8e4bb0-d3e7-4253-97c0-0ee2133bf4b6",
-              imgText: "Plot for sale in Michamvi Zanzibar",
-              adId: Number(801410),
-              type: "Plot",
-              price: "$85,000",
-              size: "900"
-            },
-            {
-              url: "https://firebasestorage.googleapis.com/v0/b/homenet-47307.appspot.com/o/files%2Fyhouse2.jpg?alt=media&token=4b06691f-8afd-418f-bce7-f972cc5143a5",
-              imgText: "Villa for rent in Zanzibar",
-              adId: Number(338429),
-              type: "Rent",
-              price: "$1,800/month",
-              size: "300",
-              rooms: 4
-            }
-          ]}
-        />
+      <div style={{ marginTop: "50px" }}>
+      
       </div>
 
       {/* PROPERTIES GRID OBJECTS */}

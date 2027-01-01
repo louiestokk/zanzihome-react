@@ -71,7 +71,7 @@ const PartnerFeaturedSection = () => {
       {/* Header Container */}
       <div className="popular-header">
         <div className="popular-title-container">
-          <span className="partner-badge" style={{ display: "inline-block", marginBottom: "8px" }}>Partner Agent</span>
+          <span className="partner-badge" style={{ display: "inline-block", marginBottom: "8px",marginTop:'10px' }}>Partner Agent</span>
           <h2 className="popular-title">Partner Agency Properties</h2>
           <p className="popular-subtitle">
             Luxury properties from our verified <strong>Partner Agency</strong>
