@@ -6,7 +6,8 @@ import {
   collection,
   getDocs,
   updateDoc,
-  deleteDoc
+  deleteDoc,
+  setDoc
 } from "firebase/firestore";
 import { db, storage } from "../firebase";
 import { ref, getDownloadURL, uploadBytesResumable } from "firebase/storage";
@@ -31,6 +32,24 @@ import {
   FiCalendar,
   FiLink
 } from "react-icons/fi";
+
+const DELETED_PARTNER_LISTINGS_KEY = "deleted_partner_listing_slugs";
+
+const getDeletedPartnerSlugs = () => {
+  if (typeof window === "undefined") return new Set();
+  try {
+    return new Set(JSON.parse(localStorage.getItem(DELETED_PARTNER_LISTINGS_KEY) || "[]"));
+  } catch {
+    return new Set();
+  }
+};
+
+const rememberDeletedPartnerSlug = (slug) => {
+  if (!slug || typeof window === "undefined") return;
+  const deleted = getDeletedPartnerSlugs();
+  deleted.add(slug);
+  localStorage.setItem(DELETED_PARTNER_LISTINGS_KEY, JSON.stringify([...deleted]));
+};
 
 const AdminDashBoard = () => {
   const dispatch = useDispatch();
@@ -98,75 +117,65 @@ const AdminDashBoard = () => {
   const fetchFirestoreData = async () => {
     setLoading(true);
     try {
-      const [querySnapshot, partnerResponse] = await Promise.all([
-        getDocs(collection(db, "newAd")),
-        fetch("/api/partner-listings").catch((error) => {
-          console.error("Error fetching partner listings:", error);
-          return null;
-        })
-      ]);
-
-      const firestoreData = querySnapshot.docs.map((doc) => ({
-        ...doc.data(),
-        id: doc.id
-      }));
+      const partnerResponse = await fetch("/api/partner-listings").catch((error) => {
+        console.error("Error fetching partner listings:", error);
+        return null;
+      });
 
       let partnerAds = [];
       if (partnerResponse?.ok) {
         const partnerListings = await partnerResponse.json();
         if (Array.isArray(partnerListings)) {
-          partnerAds = partnerListings.map((listing) => ({
-            id: `partner-${listing.id}`,
-            adId: `mayer-${listing.id}`,
-            partnerSlug: listing.id,
-            partnerAgency: "Partner Agency",
-            isPartnerAgency: true,
-            Name: "Partner Agency",
-            Email: "joe@mayer.co.tz",
-            Title: listing.title,
-            Text: listing.description,
-            Price: listing.price || "",
-            price: listing.price || "",
-            Size: listing.size || "",
-            Rooms: listing.rooms || 0,
-            Bath: listing.bathrooms || 0,
-            Baths: listing.bathrooms || 0,
-            isCompany: true,
-            About: "A premium real estate agency in Zanzibar.",
-            Area: listing.Area,
-            category: listing.category,
-            Rent: listing.Rent,
-            Sell: listing.Rent !== "Rent",
-            adType: "RealEstate",
-            paid: true,
-            removed: false,
-            externalUrl: listing.externalUrl,
-            url: listing.imagesArray || [listing.url],
-            uri: listing.url,
-            imagesArray: listing.imagesArray || [listing.url]
-          }));
+          const deletedSlugs = getDeletedPartnerSlugs();
+          partnerAds = partnerListings
+            .filter((listing) => listing?.id && !deletedSlugs.has(listing.id))
+            .map((listing) => ({
+              adId: `mayer-${listing.id}`,
+              partnerSlug: listing.id,
+              partnerAgency: "Partner Agency",
+              isPartnerAgency: true,
+              Name: "Partner Agency",
+              Email: "joe@mayer.co.tz",
+              Phone: "",
+              WhatsApp: "",
+              Title: listing.title,
+              Text: listing.description,
+              Price: listing.price || "",
+              price: listing.price || "",
+              Size: listing.size || "",
+              Rooms: listing.rooms || 0,
+              Bath: listing.bathrooms || 0,
+              Baths: listing.bathrooms || 0,
+              isCompany: true,
+              About: "A premium real estate agency in Zanzibar.",
+              Area: listing.Area,
+              category: listing.category,
+              Rent: listing.Rent,
+              Sell: listing.Rent !== "Rent",
+              adType: "RealEstate",
+              paid: true,
+              removed: false,
+              externalUrl: listing.externalUrl,
+              url: listing.imagesArray || [listing.url],
+              uri: listing.url,
+              imagesArray: listing.imagesArray || [listing.url]
+            }));
+
+          await Promise.all(
+            partnerAds.map((ad) =>
+              setDoc(doc(db, "newAd", `partner-${ad.partnerSlug}`), ad, { merge: true })
+            )
+          );
         }
       }
 
-      const existingPartnerSlugs = new Set(
-        firestoreData
-          .filter((ad) => ad.partnerSlug)
-          .map((ad) => ad.partnerSlug)
-      );
-      const existingPartnerIds = new Set(
-        firestoreData
-          .map((ad) => String(ad.adId || ad.partnerSlug || "").replace(/^mayer-/, ""))
-          .filter(Boolean)
-      );
-      const newPartnerAds = partnerAds.filter(
-        (ad) =>
-          !existingPartnerSlugs.has(ad.partnerSlug) &&
-          !existingPartnerIds.has(ad.partnerSlug)
-      );
-      const mergedData = [...firestoreData, ...newPartnerAds];
-
-      setFirestoreDataState(mergedData);
-      dispatch(setFirestoreData(mergedData));
+      const querySnapshot = await getDocs(collection(db, "newAd"));
+      const firestoreData = querySnapshot.docs.map((docSnap) => ({
+        ...docSnap.data(),
+        id: docSnap.id
+      }));
+      setFirestoreDataState(firestoreData);
+      dispatch(setFirestoreData(firestoreData));
       setErrorMessage("");
     } catch (error) {
       console.error("Error fetching admin data:", error);
@@ -226,7 +235,6 @@ const AdminDashBoard = () => {
 
   // Toggle paid status quickly
   const handleTogglePaid = async (adDocId, currentPaid) => {
-    if (String(adDocId).startsWith("partner-")) return;
     try {
       const docRef = doc(db, "newAd", adDocId);
       await updateDoc(docRef, { paid: !currentPaid });
@@ -239,7 +247,6 @@ const AdminDashBoard = () => {
 
   // Toggle removed status quickly
   const handleToggleRemoved = async (adDocId, currentRemoved) => {
-    if (String(adDocId).startsWith("partner-")) return;
     try {
       const docRef = doc(db, "newAd", adDocId);
       await updateDoc(docRef, { removed: !currentRemoved });
@@ -252,7 +259,6 @@ const AdminDashBoard = () => {
 
   // Open Edit Modal
   const openEditModal = (ad) => {
-    if (String(ad.id).startsWith("partner-")) return;
     setEditingAd(ad);
     const isRent = ad.Rent === "Rent" || ad.Rent === true;
     setEditFormData({
@@ -405,13 +411,16 @@ const AdminDashBoard = () => {
 
   // Permanent Delete
   const handlePermanentDelete = async (adDocId) => {
-    if (String(adDocId).startsWith("partner-")) return;
     if (
       window.confirm(
         "Are you sure you want to PERMANENTLY delete this listing from Firestore? This action cannot be undone."
       )
     ) {
       try {
+        const deletedAd = firestoreData.find((ad) => ad.id === adDocId);
+        if (deletedAd?.partnerSlug) {
+          rememberDeletedPartnerSlug(deletedAd.partnerSlug);
+        }
         const docRef = doc(db, "newAd", adDocId);
         await deleteDoc(docRef);
         fetchFirestoreData();
@@ -895,7 +904,7 @@ const AdminDashBoard = () => {
 
                         const adPrice = ad.price || ad.Price || "0";
                         const isPartnerListing = ad.isPartnerAgency || ad.partnerSlug;
-                        const isReadOnlyPartnerFeed = String(ad.id).startsWith("partner-");
+                        const isReadOnlyPartnerFeed = false;
                         const displayedPrice = adPrice && adPrice.toString().startsWith("$")
                           ? adPrice
                           : Number(adPrice) > 0
